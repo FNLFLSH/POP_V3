@@ -1,5 +1,7 @@
 # POP Tickets MVP
 
+> This is the ticketing application for POP, part of a bigger project. This MVP focuses on getting all bugs out of the picture.
+
 Multi-tenant ticketing platform with strict data privacy controls.
 
 ## Architecture
@@ -80,4 +82,3 @@ POP.Tickets/
 ├── backend/           # Express API
 └── database/          # PostgreSQL migrations
 ```
-
