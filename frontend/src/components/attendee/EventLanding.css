@@ -25,10 +25,27 @@
   right: 0;
   bottom: 0;
   background: 
-    radial-gradient(circle at 20% 50%, rgba(255, 0, 110, 0.3) 0%, transparent 50%),
-    radial-gradient(circle at 80% 80%, rgba(131, 56, 236, 0.3) 0%, transparent 50%),
-    radial-gradient(circle at 40% 20%, rgba(58, 134, 255, 0.2) 0%, transparent 50%);
+    radial-gradient(circle at 20% 50%, var(--color-primary, #ff006e) 0%, transparent 50%),
+    radial-gradient(circle at 80% 80%, var(--color-secondary, #8338ec) 0%, transparent 50%),
+    radial-gradient(circle at 40% 20%, var(--color-accent, #3a86ff) 0%, transparent 50%);
+  opacity: 0.3;
   animation: pulse 8s ease-in-out infinite;
+}
+
+.image-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: linear-gradient(
+    135deg,
+    var(--color-primary, #ff006e) 0%,
+    var(--color-secondary, #8338ec) 50%,
+    var(--color-accent, #3a86ff) 100%
+  );
+  opacity: 0.3;
+  mix-blend-mode: overlay;
 }
 
 @keyframes pulse {
@@ -156,7 +173,7 @@
 .ticket-price {
   font-size: 1.75rem;
   font-weight: 700;
-  background: linear-gradient(135deg, #ff006e 0%, #8338ec 100%);
+  background: linear-gradient(135deg, var(--color-primary, #ff006e) 0%, var(--color-secondary, #8338ec) 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
@@ -186,7 +203,7 @@
 }
 
 .qty-btn:hover:not(:disabled) {
-  background: linear-gradient(135deg, #ff006e 0%, #8338ec 100%);
+  background: linear-gradient(135deg, var(--color-primary, #ff006e) 0%, var(--color-secondary, #8338ec) 100%);
   border-color: transparent;
   transform: scale(1.05);
 }
@@ -231,7 +248,7 @@
 .buy-button {
   width: 100%;
   padding: 1.125rem;
-  background: linear-gradient(135deg, #ff006e 0%, #8338ec 100%);
+  background: linear-gradient(135deg, var(--color-primary, #ff006e) 0%, var(--color-secondary, #8338ec) 100%);
   color: white;
   border: none;
   border-radius: 12px;

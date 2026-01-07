@@ -9,15 +9,19 @@
     "lint": "eslint . --ext ts,tsx --report-unused-disable-directives --max-warnings 0"
   },
   "dependencies": {
+    "@stripe/react-stripe-js": "^2.4.0",
+    "@stripe/stripe-js": "^2.1.11",
+    "@supabase/supabase-js": "^2.89.0",
+    "axios": "^1.6.2",
+    "colorthief": "^2.6.0",
+    "multer": "^2.0.2",
+    "qrcode.react": "^3.1.0",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
-    "react-router-dom": "^6.20.0",
-    "@stripe/stripe-js": "^2.1.11",
-    "@stripe/react-stripe-js": "^2.4.0",
-    "qrcode.react": "^3.1.0",
-    "axios": "^1.6.2"
+    "react-router-dom": "^6.20.0"
   },
   "devDependencies": {
+    "@types/multer": "^2.0.0",
     "@types/react": "^18.2.37",
     "@types/react-dom": "^18.2.15",
     "@typescript-eslint/eslint-plugin": "^6.10.0",
@@ -30,4 +34,3 @@
     "vite": "^5.0.0"
   }
 }
-

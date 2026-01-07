@@ -17,6 +17,14 @@ interface Event {
   location?: string;
   start_time: string;
   end_time?: string;
+  metadata?: {
+    cover_image_url?: string;
+    colors?: {
+      primary: string;
+      secondary: string;
+      accent: string;
+    };
+  };
 }
 
 export default function EventLanding() {
@@ -108,10 +116,41 @@ export default function EventLanding() {
     });
   };
 
+  // Get colors from metadata or use defaults
+  const colors = event.metadata?.colors || {
+    primary: '#ff006e',
+    secondary: '#8338ec',
+    accent: '#3a86ff',
+  };
+
+  const coverImageUrl = event.metadata?.cover_image_url;
+
   return (
-    <div className="event-landing">
-      <div className="event-image">
-        <div className="image-placeholder">Event Image</div>
+    <div
+      className="event-landing"
+      style={{
+        '--color-primary': colors.primary,
+        '--color-secondary': colors.secondary,
+        '--color-accent': colors.accent,
+      } as React.CSSProperties}
+    >
+      <div
+        className="event-image"
+        style={
+          coverImageUrl
+            ? {
+                backgroundImage: `url(${coverImageUrl})`,
+                backgroundSize: 'cover',
+                backgroundPosition: 'center',
+              }
+            : {}
+        }
+      >
+        {coverImageUrl ? (
+          <div className="image-overlay" />
+        ) : (
+          <div className="image-placeholder">Event Image</div>
+        )}
       </div>
 
       <div className="event-content">
