@@ -7,7 +7,7 @@ async function migrate() {
   
   try {
     const migrationSQL = readFileSync(
-      join(process.cwd(), '../../database/migrations/001_initial_schema.sql'),
+      join(process.cwd(), '../database/migrations/001_initial_schema.sql'),
       'utf-8'
     );
     
