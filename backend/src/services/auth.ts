@@ -20,7 +20,7 @@ export interface AuthResult {
 }
 
 export class AuthService {
-  async signup(email: string, password: string, businessName: string, ownerEmail?: string): Promise<AuthResult> {
+  async signup(email: string, password: string, businessName: string, ownerEmail?: string, role: 'host' | 'admin' = 'host'): Promise<AuthResult> {
     const client = await pool.connect();
     
     try {
@@ -48,12 +48,12 @@ export class AuthService {
       );
       const businessId = businessResult.rows[0].id;
       
-      // Create user
+      // Create user with specified role
       const userResult = await client.query(
         `INSERT INTO users (email, password_hash, business_id, role) 
          VALUES ($1, $2, $3, $4) 
          RETURNING id, email, business_id, role`,
-        [email.toLowerCase(), passwordHash, businessId, 'host']
+        [email.toLowerCase(), passwordHash, businessId, role]
       );
       
       const user = userResult.rows[0];

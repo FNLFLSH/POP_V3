@@ -6,13 +6,16 @@ const router = Router();
 // POST /api/auth/signup - Password-based signup
 router.post('/signup', async (req, res) => {
   try {
-    const { email, password, business_name, owner_email } = req.body;
+    const { email, password, business_name, owner_email, role } = req.body;
 
     if (!email || !password || !business_name) {
       return res.status(400).json({ error: 'Email, password, and business_name are required' });
     }
 
-    const result = await authService.signup(email, password, business_name, owner_email);
+    // Allow admin signup (for MVP - you can restrict this later)
+    const userRole = role === 'admin' ? 'admin' : 'host';
+
+    const result = await authService.signup(email, password, business_name, owner_email, userRole);
     res.status(201).json(result);
   } catch (error: any) {
     if (error.message === 'User already exists') {

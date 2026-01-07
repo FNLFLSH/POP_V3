@@ -47,3 +47,19 @@ export function requireAdmin(
   next();
 }
 
+export function requireBusiness(
+  req: AuthRequest,
+  res: Response,
+  next: NextFunction
+) {
+  if (!req.user) {
+    return res.status(401).json({ error: 'Authentication required' });
+  }
+
+  if (!req.user.business_id) {
+    return res.status(403).json({ error: 'Business association required' });
+  }
+
+  next();
+}
+

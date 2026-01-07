@@ -26,6 +26,7 @@ router.get('/events/:eventId', async (req, res) => {
         location: event.location,
         start_time: event.start_time,
         end_time: event.end_time,
+        metadata: event.metadata,
       },
       ticket_types: ticketTypes.map(tt => ({
         id: tt.id,

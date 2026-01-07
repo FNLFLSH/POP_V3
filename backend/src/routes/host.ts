@@ -1,7 +1,11 @@
 import { Router } from 'express';
+import multer from 'multer';
 import { authenticateToken, requireBusiness, AuthRequest } from '../middleware/auth.js';
 import eventService from '../services/events.js';
 import analyticsService from '../services/analytics.js';
+import storageService from '../services/storage.js';
+
+const upload = multer({ storage: multer.memoryStorage() });
 
 const router = Router();
 
@@ -91,6 +95,25 @@ router.get('/events/:id/attendees', async (req: AuthRequest, res) => {
   }
 });
 
+// POST /api/host/upload-image - Upload event cover image
+router.post('/upload-image', upload.single('image'), async (req: AuthRequest, res) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ error: 'No image file provided' });
+    }
+
+    const imageUrl = await storageService.uploadImage(
+      req.file.buffer,
+      req.file.originalname,
+      req.file.mimetype
+    );
+
+    res.json({ imageUrl });
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
 // POST /api/host/events - Create event
 router.post('/events', async (req: AuthRequest, res) => {
   try {
@@ -98,7 +121,7 @@ router.post('/events', async (req: AuthRequest, res) => {
       return res.status(403).json({ error: 'Business association required' });
     }
 
-    const { title, description, location, start_time, end_time, status } = req.body;
+    const { title, description, location, start_time, end_time, status, metadata } = req.body;
 
     if (!title || !start_time) {
       return res.status(400).json({ error: 'Title and start_time are required' });
@@ -111,6 +134,7 @@ router.post('/events', async (req: AuthRequest, res) => {
       start_time: new Date(start_time),
       end_time: end_time ? new Date(end_time) : undefined,
       status: status || 'draft',
+      metadata: metadata || null,
     });
 
     res.status(201).json({ event });
