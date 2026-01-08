@@ -2,6 +2,7 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { v4 as uuidv4 } from 'uuid';
 import pool from '../db/connection.js';
+import { PasswordValidator } from '../utils/passwordValidator.js';
 
 const JWT_SECRET = process.env.JWT_SECRET || 'change-me-in-production';
 const JWT_EXPIRES_IN = '7d';
@@ -21,6 +22,12 @@ export interface AuthResult {
 
 export class AuthService {
   async signup(email: string, password: string, businessName: string, ownerEmail?: string, role: 'host' | 'admin' = 'host'): Promise<AuthResult> {
+    // Validate password
+    const validation = PasswordValidator.validate(password, email, undefined, undefined, businessName);
+    if (!validation.isValid) {
+      throw new Error(validation.errors.join('. '));
+    }
+
     const client = await pool.connect();
     
     try {
@@ -33,7 +40,17 @@ export class AuthService {
       );
       
       if (existingUser.rows.length > 0) {
-        throw new Error('User already exists');
+        throw new Error('An account with this email already exists');
+      }
+      
+      // Check if business name already exists
+      const existingBusiness = await client.query(
+        'SELECT id FROM businesses WHERE name = $1',
+        [businessName.trim()]
+      );
+      
+      if (existingBusiness.rows.length > 0) {
+        throw new Error('A business with this name already exists');
       }
       
       // Hash password
@@ -44,11 +61,11 @@ export class AuthService {
         `INSERT INTO businesses (name, owner_email) 
          VALUES ($1, $2) 
          RETURNING id`,
-        [businessName, ownerEmail || email]
+        [businessName.trim(), ownerEmail || email]
       );
       const businessId = businessResult.rows[0].id;
       
-      // Create user with specified role
+      // Create user
       const userResult = await client.query(
         `INSERT INTO users (email, password_hash, business_id, role) 
          VALUES ($1, $2, $3, $4) 
@@ -72,8 +89,27 @@ export class AuthService {
         },
         token,
       };
-    } catch (error) {
+    } catch (error: any) {
       await client.query('ROLLBACK');
+      
+      // Handle database constraint violations
+      if (error.code === '23505') { // PostgreSQL unique violation
+        if (error.constraint === 'users_email_key' || error.constraint === 'users_email_unique' || error.message.includes('email')) {
+          throw new Error('An account with this email already exists');
+        }
+        if (error.constraint === 'businesses_name_unique' || error.message.includes('businesses.name') || error.message.includes('business name')) {
+          throw new Error('A business with this name already exists');
+        }
+        // Generic unique violation
+        throw new Error('A record with this information already exists');
+      }
+      
+      // Handle connection errors
+      if (error.code === 'ENOTFOUND' || error.code === 'ECONNREFUSED') {
+        throw new Error('Database connection failed. Please check your database configuration.');
+      }
+      
+      // Re-throw other errors as-is
       throw error;
     } finally {
       client.release();

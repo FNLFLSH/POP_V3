@@ -35,7 +35,7 @@ function App() {
             </HostLayout>
           }
         />
-        
+
         {/* Attendee Flow */}
         <Route path="/public" element={<Home />} />
         <Route path="/events/:eventId" element={<EventLanding />} />

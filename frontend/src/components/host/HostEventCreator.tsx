@@ -1,6 +1,9 @@
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { QRCodeSVG } from 'qrcode.react';
+import DatePicker from 'react-datepicker';
+import 'react-datepicker/dist/react-datepicker.css';
+import Cropper, { Area } from 'react-easy-crop';
 import api from '../../utils/api';
 import { extractColorsFromFile, ExtractedColors } from '../../utils/colorExtractor';
 import EventPreview from '../admin/EventPreview';
@@ -22,8 +25,8 @@ export default function HostEventCreator() {
   const [eventName, setEventName] = useState('');
   const [description, setDescription] = useState('');
   const [location, setLocation] = useState('');
-  const [startTime, setStartTime] = useState('');
-  const [endTime, setEndTime] = useState('');
+  const [startTime, setStartTime] = useState<Date | null>(null);
+  const [endTime, setEndTime] = useState<Date | null>(null);
   const [isPaid, setIsPaid] = useState(true);
   const [ticketTypes, setTicketTypes] = useState<TicketType[]>([
     { name: 'General Admission', price_cents: 0, quantity_total: undefined },
@@ -34,6 +37,9 @@ export default function HostEventCreator() {
   const [coverImageUrl, setCoverImageUrl] = useState<string | null>(null);
   const [extractedColors, setExtractedColors] = useState<ExtractedColors | null>(null);
   const [uploadedImageUrl, setUploadedImageUrl] = useState<string | null>(null);
+  const [crop, setCrop] = useState({ x: 0, y: 0 });
+  const [zoom, setZoom] = useState(1);
+  const [croppedAreaPixels, setCroppedAreaPixels] = useState<Area | null>(null);
 
   // Step 4: Event Created
   const [createdEventId, setCreatedEventId] = useState<string | null>(null);
@@ -57,7 +63,12 @@ export default function HostEventCreator() {
     setCoverImage(file);
     const url = URL.createObjectURL(file);
     setCoverImageUrl(url);
+    setCrop({ x: 0, y: 0 });
+    setZoom(1);
+    // Don't reset croppedAreaPixels immediately - let the cropper set it
+    // setCroppedAreaPixels(null);
 
+    // Extract colors in background (don't show on this step)
     try {
       const colors = await extractColorsFromFile(file);
       setExtractedColors(colors);
@@ -69,6 +80,59 @@ export default function HostEventCreator() {
         accent: '#3a86ff',
       });
     }
+  };
+
+  const onCropComplete = useCallback((_croppedArea: Area, croppedAreaPixels: Area) => {
+    if (croppedAreaPixels && croppedAreaPixels.width > 0 && croppedAreaPixels.height > 0) {
+      setCroppedAreaPixels(croppedAreaPixels);
+    }
+  }, []);
+
+  const createImage = (url: string): Promise<HTMLImageElement> =>
+    new Promise((resolve, reject) => {
+      const image = new Image();
+      image.addEventListener('load', () => resolve(image));
+      image.addEventListener('error', (error) => reject(error));
+      image.src = url;
+    });
+
+  const getCroppedImg = async (imageSrc: string, pixelCrop: Area): Promise<Blob> => {
+    const image = await createImage(imageSrc);
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+
+    if (!ctx) {
+      throw new Error('No 2d context');
+    }
+
+    // Set output size to exactly 1600 × 900 px (16:9)
+    const outputWidth = 1600;
+    const outputHeight = 900;
+    canvas.width = outputWidth;
+    canvas.height = outputHeight;
+
+    // Draw the cropped image and scale it to the target size
+    ctx.drawImage(
+      image,
+      pixelCrop.x,
+      pixelCrop.y,
+      pixelCrop.width,
+      pixelCrop.height,
+      0,
+      0,
+      outputWidth,
+      outputHeight
+    );
+
+    return new Promise((resolve, reject) => {
+      canvas.toBlob((blob) => {
+        if (!blob) {
+          reject(new Error('Canvas is empty'));
+          return;
+        }
+        resolve(blob);
+      }, 'image/jpeg', 0.92); // 0.92 quality for good balance
+    });
   };
 
   const handleNext = async () => {
@@ -98,17 +162,39 @@ export default function HostEventCreator() {
       setCurrentStep(2);
     } else if (currentStep === 2) {
       // Validate Step 2
-      if (!coverImage) {
+      if (!coverImage || !coverImageUrl) {
         setError('Cover image is required');
         return;
       }
       setError(null);
 
-      // Upload image
+      // Crop and upload image
       setLoading(true);
       try {
+        // Wait a moment for cropper to initialize if needed
+        let finalCropArea = croppedAreaPixels;
+        if (!finalCropArea) {
+          // Wait for cropper to calculate initial crop area
+          await new Promise(resolve => setTimeout(resolve, 200));
+          finalCropArea = croppedAreaPixels;
+        }
+        
+        if (!finalCropArea || finalCropArea.width === 0 || finalCropArea.height === 0) {
+          throw new Error('Crop area not set. Please wait for the image to load or adjust the crop.');
+        }
+
+        const croppedBlob = await getCroppedImg(coverImageUrl, finalCropArea);
+        
+        if (!croppedBlob) {
+          throw new Error('Failed to create cropped image');
+        }
+
+        // Ensure filename has .jpg extension
+        const fileName = coverImage.name.replace(/\.[^/.]+$/, '') + '.jpg';
+        const croppedFile = new File([croppedBlob], fileName, { type: 'image/jpeg' });
+
         const formData = new FormData();
-        formData.append('image', coverImage);
+        formData.append('image', croppedFile);
 
         const uploadResponse = await api.post('/api/host/upload-image', formData, {
           headers: {
@@ -116,10 +202,16 @@ export default function HostEventCreator() {
           },
         });
 
+        if (!uploadResponse.data?.imageUrl) {
+          throw new Error('Upload succeeded but no image URL returned');
+        }
+
         setUploadedImageUrl(uploadResponse.data.imageUrl);
         setCurrentStep(3);
       } catch (error: any) {
-        setError(error.response?.data?.error || 'Failed to upload image');
+        console.error('Image upload error:', error);
+        const errorMessage = error.response?.data?.error || error.message || 'Failed to upload image';
+        setError(errorMessage);
       } finally {
         setLoading(false);
       }
@@ -140,8 +232,8 @@ export default function HostEventCreator() {
         title: eventName,
         description: description || undefined,
         location: location || undefined,
-        start_time: new Date(startTime).toISOString(),
-        end_time: endTime ? new Date(endTime).toISOString() : undefined,
+        start_time: startTime ? startTime.toISOString() : new Date().toISOString(),
+        end_time: endTime ? endTime.toISOString() : undefined,
         status: 'live',
         metadata: {
           cover_image_url: uploadedImageUrl,
@@ -219,12 +311,12 @@ export default function HostEventCreator() {
           <div className="step-content">
             <h2>Event Details</h2>
             <div className="form-group">
-              <label>Event Name *</label>
+              <label>Event Name* </label>
               <input
                 type="text"
                 value={eventName}
                 onChange={(e) => setEventName(e.target.value)}
-                placeholder="e.g., New Year's Warehouse Rave"
+                placeholder="e.g., My First Event"
               />
             </div>
 
@@ -250,18 +342,36 @@ export default function HostEventCreator() {
               </div>
               <div className="form-group">
                 <label>Start Date & Time *</label>
-                <input
-                  type="datetime-local"
-                  value={startTime}
-                  onChange={(e) => setStartTime(e.target.value)}
+                <DatePicker
+                  selected={startTime}
+                  onChange={(date: Date | null) => setStartTime(date)}
+                  showTimeSelect
+                  showMonthDropdown
+                  showYearDropdown
+                  dropdownMode="select"
+                  timeIntervals={15}
+                  dateFormat="MMMM d, yyyy h:mm aa"
+                  placeholderText="Select start date and time"
+                  className="date-picker-input"
+                  minDate={new Date()}
+                  wrapperClassName="date-picker-wrapper"
                 />
               </div>
               <div className="form-group">
                 <label>End Date & Time</label>
-                <input
-                  type="datetime-local"
-                  value={endTime}
-                  onChange={(e) => setEndTime(e.target.value)}
+                <DatePicker
+                  selected={endTime}
+                  onChange={(date: Date | null) => setEndTime(date)}
+                  showTimeSelect
+                  showMonthDropdown
+                  showYearDropdown
+                  dropdownMode="select"
+                  timeIntervals={15}
+                  dateFormat="MMMM d, yyyy h:mm aa"
+                  placeholderText="Select end date and time (optional)"
+                  className="date-picker-input"
+                  minDate={startTime || new Date()}
+                  wrapperClassName="date-picker-wrapper"
                 />
               </div>
             </div>
@@ -288,7 +398,7 @@ export default function HostEventCreator() {
               {ticketTypes.map((ticketType, index) => (
                 <div key={index} className="ticket-type-card">
                   <div className="form-group">
-                    <label>Ticket Name *</label>
+                    <label>Ticket Name* </label>
                     <input
                       type="text"
                       value={ticketType.name}
@@ -299,7 +409,7 @@ export default function HostEventCreator() {
                   <div className="form-row">
                     {isPaid && (
                       <div className="form-group">
-                        <label>Price ($) *</label>
+                        <label>Price ($) </label>
                         <input
                           type="number"
                           min="0"
@@ -358,19 +468,47 @@ export default function HostEventCreator() {
 
             <div className="image-upload-area">
               {coverImageUrl ? (
-                <div className="image-preview">
-                  <img src={coverImageUrl} alt="Cover preview" />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCoverImage(null);
-                      setCoverImageUrl(null);
-                      setExtractedColors(null);
-                    }}
-                    className="change-image-btn"
-                  >
-                    Change Image
-                  </button>
+                <div className="crop-container">
+                  <div className="crop-wrapper">
+                    <Cropper
+                      image={coverImageUrl}
+                      crop={crop}
+                      zoom={zoom}
+                      aspect={16 / 9}
+                      onCropChange={setCrop}
+                      onZoomChange={setZoom}
+                      onCropComplete={onCropComplete}
+                      cropShape="rect"
+                    />
+                  </div>
+                  <div className="crop-controls">
+                    <div className="zoom-control">
+                      <label>Zoom</label>
+                      <input
+                        type="range"
+                        min={1}
+                        max={3}
+                        step={0.1}
+                        value={zoom}
+                        onChange={(e) => setZoom(Number(e.target.value))}
+                        className="zoom-slider"
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCoverImage(null);
+                        setCoverImageUrl(null);
+                        setExtractedColors(null);
+                        setCrop({ x: 0, y: 0 });
+                        setZoom(1);
+                        setCroppedAreaPixels(null);
+                      }}
+                      className="change-image-btn"
+                    >
+                      Change Image
+                    </button>
+                  </div>
                 </div>
               ) : (
                 <label className="upload-label">
@@ -386,40 +524,11 @@ export default function HostEventCreator() {
                   <div className="upload-placeholder">
                     <span>📷</span>
                     <p>Drag & drop or click to upload</p>
-                    <p className="upload-hint">Recommended: 1200x600px or larger</p>
+                    <p className="upload-hint">Recommended: 1600×900px (16:9) or larger</p>
                   </div>
                 </label>
               )}
             </div>
-
-            {extractedColors && (
-              <div className="color-palette">
-                <h3>Extracted Colors</h3>
-                <div className="colors-display">
-                  <div className="color-swatch">
-                    <div
-                      className="swatch"
-                      style={{ backgroundColor: extractedColors.primary }}
-                    />
-                    <span>Primary</span>
-                  </div>
-                  <div className="color-swatch">
-                    <div
-                      className="swatch"
-                      style={{ backgroundColor: extractedColors.secondary }}
-                    />
-                    <span>Secondary</span>
-                  </div>
-                  <div className="color-swatch">
-                    <div
-                      className="swatch"
-                      style={{ backgroundColor: extractedColors.accent }}
-                    />
-                    <span>Accent</span>
-                  </div>
-                </div>
-              </div>
-            )}
 
             <div className="step-actions">
               <button onClick={handleBack} className="back-btn">
@@ -444,8 +553,8 @@ export default function HostEventCreator() {
                 title: eventName,
                 description,
                 location,
-                start_time: startTime,
-                end_time: endTime,
+                start_time: startTime ? startTime.toISOString() : new Date().toISOString(),
+                end_time: endTime ? endTime.toISOString() : undefined,
               }}
               ticketTypes={ticketTypes.map(tt => ({
                 id: '',

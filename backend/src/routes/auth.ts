@@ -12,13 +12,15 @@ router.post('/signup', async (req, res) => {
       return res.status(400).json({ error: 'Email, password, and business_name are required' });
     }
 
-    // Allow admin signup (for MVP - you can restrict this later)
     const userRole = role === 'admin' ? 'admin' : 'host';
-
     const result = await authService.signup(email, password, business_name, owner_email, userRole);
     res.status(201).json(result);
   } catch (error: any) {
-    if (error.message === 'User already exists') {
+    // Handle duplicate email or business name errors
+    if (
+      error.message.includes('email already exists') ||
+      error.message.includes('business with this name already exists')
+    ) {
       return res.status(409).json({ error: error.message });
     }
     res.status(500).json({ error: error.message });

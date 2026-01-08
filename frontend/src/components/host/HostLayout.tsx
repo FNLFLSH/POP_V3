@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import api from '../../utils/api';
 import './HostLayout.css';
 
@@ -9,8 +9,11 @@ interface HostLayoutProps {
 
 export default function HostLayout({ children }: HostLayoutProps) {
   const navigate = useNavigate();
+  const location = useLocation();
   const [loading, setLoading] = useState(true);
   const [user, setUser] = useState<any>(null);
+  
+  const isCreateEventPage = location.pathname === '/host/create-event';
 
   useEffect(() => {
     checkAuth();
@@ -27,7 +30,7 @@ export default function HostLayout({ children }: HostLayoutProps) {
       // Verify token by making a request to a protected endpoint
       const response = await api.get('/api/host/events');
       // If we get here, user is authenticated
-      setUser({ role: 'host' }); // You can decode token to get user info
+      setUser({ role: 'host' });
       setLoading(false);
     } catch (error: any) {
       // Token invalid or not host
@@ -52,19 +55,19 @@ export default function HostLayout({ children }: HostLayoutProps) {
   return (
     <div className="host-layout">
       <header className="host-header">
-        <div className="host-header-content">
-          <h1 className="host-logo">POP</h1>
-          <nav className="host-nav">
-            <button onClick={() => navigate('/host')} className="nav-link">
-              Dashboard
-            </button>
-            <button onClick={() => navigate('/host/create-event')} className="nav-link">
-              Create Event
-            </button>
+        <div className={`host-header-content ${isCreateEventPage ? 'centered' : ''}`}>
+          <h1 
+            className="host-logo" 
+            onClick={() => navigate('/host')}
+            style={{ cursor: 'pointer' }}
+          >
+            POP
+          </h1>
+          {!isCreateEventPage && (
             <button onClick={handleLogout} className="nav-link logout">
               Logout
             </button>
-          </nav>
+          )}
         </div>
       </header>
       <main className="host-main">
