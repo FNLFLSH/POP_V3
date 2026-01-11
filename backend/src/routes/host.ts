@@ -98,7 +98,7 @@ router.post('/events', async (req: AuthRequest, res) => {
       return res.status(403).json({ error: 'Business association required' });
     }
 
-    const { title, description, location, start_time, end_time, status } = req.body;
+    const { title, description, location, start_time, end_time, status, metadata } = req.body;
 
     if (!title || !start_time) {
       return res.status(400).json({ error: 'Title and start_time are required' });
@@ -110,7 +110,8 @@ router.post('/events', async (req: AuthRequest, res) => {
       location,
       start_time: new Date(start_time),
       end_time: end_time ? new Date(end_time) : undefined,
-      status: status || 'draft',
+      status: status || 'live',
+      metadata: metadata || null,
     });
 
     res.status(201).json({ event });

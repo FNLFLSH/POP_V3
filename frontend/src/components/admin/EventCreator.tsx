@@ -104,9 +104,9 @@ export default function EventCreator() {
       throw new Error('No 2d context');
     }
 
-    // Set output size to exactly 1600 × 900 px (16:9)
-    const outputWidth = 1600;
-    const outputHeight = 900;
+    // Set output size to exactly 1080 × 1920 px (9:16 vertical)
+    const outputWidth = 1080;
+    const outputHeight = 1920;
     canvas.width = outputWidth;
     canvas.height = outputHeight;
 
@@ -465,7 +465,7 @@ export default function EventCreator() {
                       image={coverImageUrl}
                       crop={crop}
                       zoom={zoom}
-                      aspect={16 / 9}
+                      aspect={9 / 16}
                       onCropChange={setCrop}
                       onZoomChange={setZoom}
                       onCropComplete={onCropComplete}
@@ -515,7 +515,7 @@ export default function EventCreator() {
                   <div className="upload-placeholder">
                     <span>📷</span>
                     <p>Drag & drop or click to upload</p>
-                    <p className="upload-hint">Recommended: 1600×900px (16:9) or larger</p>
+                    <p className="upload-hint">Recommended: 1080×1920px (9:16 vertical) or larger</p>
                   </div>
                 </label>
               )}
