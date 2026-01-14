@@ -137,10 +137,8 @@ cd frontend
 npm run dev
 ```
 
-The backend will run on `http://localhost:5000`
-The frontend will run on `http://localhost:5173` (or another port if 5173 is taken)
 
-## 🧪 Testing the Setup
+##  Testing the Setup
 
 1. **Check backend health:**
    - Visit: http://localhost:5000/health
@@ -150,7 +148,7 @@ The frontend will run on `http://localhost:5173` (or another port if 5173 is tak
    - Visit: http://localhost:5173
    - Should see the React app
 
-## 📝 Quick Reference
+##  Quick Reference
 
 ### Database Connection String Format
 ```

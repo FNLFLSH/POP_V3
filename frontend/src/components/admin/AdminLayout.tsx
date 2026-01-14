@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import api from '../../utils/api';
 import './AdminLayout.css';
 
@@ -9,8 +9,11 @@ interface AdminLayoutProps {
 
 export default function AdminLayout({ children }: AdminLayoutProps) {
   const navigate = useNavigate();
+  const location = useLocation();
   const [loading, setLoading] = useState(true);
   const [user, setUser] = useState<any>(null);
+  
+  const isCreateEventPage = location.pathname === '/admin/create-event';
 
   useEffect(() => {
     checkAuth();
@@ -52,19 +55,19 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
   return (
     <div className="admin-layout">
       <header className="admin-header">
-        <div className="admin-header-content">
-          <h1 className="admin-logo">POP Admin</h1>
-          <nav className="admin-nav">
-            <button onClick={() => navigate('/admin')} className="nav-link">
-              Dashboard
-            </button>
-            <button onClick={() => navigate('/admin/create-event')} className="nav-link">
-              Create Event
-            </button>
+        <div className={`admin-header-content ${isCreateEventPage ? 'centered' : ''}`}>
+          <h1 
+            className="admin-logo" 
+            onClick={() => navigate('/admin')}
+            style={{ cursor: 'pointer' }}
+          >
+            POP Admin
+          </h1>
+          {!isCreateEventPage && (
             <button onClick={handleLogout} className="nav-link logout">
               Logout
             </button>
-          </nav>
+          )}
         </div>
       </header>
       <main className="admin-main">

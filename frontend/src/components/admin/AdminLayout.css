@@ -22,6 +22,10 @@
   align-items: center;
 }
 
+.admin-header-content.centered {
+  justify-content: center;
+}
+
 .admin-logo {
   font-size: 1.5rem;
   font-weight: 800;
@@ -30,18 +34,17 @@
   -webkit-text-fill-color: transparent;
   background-clip: text;
   margin: 0;
+  transition: opacity 0.2s;
 }
 
-.admin-nav {
-  display: flex;
-  gap: 1rem;
-  align-items: center;
+.admin-logo:hover {
+  opacity: 0.8;
 }
 
 .nav-link {
   background: transparent;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  color: #ffffff;
+  border: 1px solid rgba(255, 0, 110, 0.3);
+  color: #ff006e;
   padding: 0.5rem 1rem;
   border-radius: 8px;
   cursor: pointer;
@@ -49,16 +52,6 @@
   font-weight: 500;
   transition: all 0.2s;
   font-family: inherit;
-}
-
-.nav-link:hover {
-  background: rgba(255, 255, 255, 0.1);
-  border-color: rgba(131, 56, 236, 0.5);
-}
-
-.nav-link.logout {
-  border-color: rgba(255, 0, 110, 0.3);
-  color: #ff006e;
 }
 
 .nav-link.logout:hover {
@@ -87,14 +80,8 @@
   }
 
   .admin-header-content {
-    flex-direction: column;
+    flex-direction: row;
     gap: 1rem;
-  }
-
-  .admin-nav {
-    width: 100%;
-    justify-content: center;
-    flex-wrap: wrap;
   }
 
   .admin-main {

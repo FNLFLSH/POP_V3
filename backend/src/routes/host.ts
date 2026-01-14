@@ -1,11 +1,7 @@
 import { Router } from 'express';
-import multer from 'multer';
 import { authenticateToken, requireBusiness, AuthRequest } from '../middleware/auth.js';
 import eventService from '../services/events.js';
 import analyticsService from '../services/analytics.js';
-import storageService from '../services/storage.js';
-
-const upload = multer({ storage: multer.memoryStorage() });
 
 const router = Router();
 
@@ -95,25 +91,6 @@ router.get('/events/:id/attendees', async (req: AuthRequest, res) => {
   }
 });
 
-// POST /api/host/upload-image - Upload event cover image
-router.post('/upload-image', upload.single('image'), async (req: AuthRequest, res) => {
-  try {
-    if (!req.file) {
-      return res.status(400).json({ error: 'No image file provided' });
-    }
-
-    const imageUrl = await storageService.uploadImage(
-      req.file.buffer,
-      req.file.originalname,
-      req.file.mimetype
-    );
-
-    res.json({ imageUrl });
-  } catch (error: any) {
-    res.status(500).json({ error: error.message });
-  }
-});
-
 // POST /api/host/events - Create event
 router.post('/events', async (req: AuthRequest, res) => {
   try {
@@ -133,7 +110,7 @@ router.post('/events', async (req: AuthRequest, res) => {
       location,
       start_time: new Date(start_time),
       end_time: end_time ? new Date(end_time) : undefined,
-      status: status || 'draft',
+      status: status || 'live',
       metadata: metadata || null,
     });
 

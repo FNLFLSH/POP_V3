@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import api from '../../utils/api';
+import { validatePassword, getPasswordRequirements } from '../../utils/passwordValidator';
 import './HostLogin.css';
 
 export default function HostLogin() {
@@ -11,11 +12,35 @@ export default function HostLogin() {
   const [businessName, setBusinessName] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [passwordValidation, setPasswordValidation] = useState<{ isValid: boolean; errors: string[]; strength: string } | null>(null);
+  const [showPasswordRequirements, setShowPasswordRequirements] = useState(false);
+
+  // Validate password on change (for signup)
+  useEffect(() => {
+    if (isSignup && password) {
+      const validation = validatePassword(password, email, businessName);
+      setPasswordValidation(validation);
+      setShowPasswordRequirements(true);
+    } else {
+      setPasswordValidation(null);
+      setShowPasswordRequirements(false);
+    }
+  }, [password, email, businessName, isSignup]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     setError(null);
+
+    // Client-side validation for signup
+    if (isSignup) {
+      const validation = validatePassword(password, email, businessName);
+      if (!validation.isValid) {
+        setError(validation.errors.join('. '));
+        setLoading(false);
+        return;
+      }
+    }
 
     try {
       if (isSignup) {
@@ -111,8 +136,30 @@ export default function HostLogin() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
-              placeholder="••••••••"
+              placeholder={isSignup ? "At least 10 characters" : "••••••••"}
+              minLength={isSignup ? 10 : undefined}
+              maxLength={128}
             />
+            {isSignup && showPasswordRequirements && (
+              <div className="password-requirements">
+                <div className={`password-strength ${passwordValidation?.strength || 'weak'}`}>
+                  Strength: <span>{passwordValidation?.strength || 'weak'}</span>
+                </div>
+                <div className="requirements-list">
+                  <div className="requirements-title">Password Requirements:</div>
+                  {getPasswordRequirements().map((req, idx) => {
+                    const isValid = !passwordValidation?.errors.some(err => 
+                      req.toLowerCase().includes(err.toLowerCase().replace(/^at least /i, '').split(' ')[0])
+                    );
+                    return (
+                      <div key={idx} className={`requirement ${isValid && password ? 'valid' : ''}`}>
+                        {isValid && password ? '✓' : '○'} {req}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>
 
           <button type="submit" disabled={loading} className="login-btn">
