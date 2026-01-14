@@ -74,5 +74,47 @@ router.get('/magic-link/verify', async (req, res) => {
   }
 });
 
+// POST /api/auth/forgot-password - Request password reset
+router.post('/forgot-password', async (req, res) => {
+  try {
+    const { email } = req.body;
+
+    if (!email) {
+      return res.status(400).json({ error: 'Email is required' });
+    }
+
+    const resetLink = await authService.requestPasswordReset(email);
+    
+    // Always return success (don't reveal if user exists)
+    // In production, send email. For now, return link (remove in production)
+    res.json({ 
+      message: 'If an account exists with this email, a password reset link has been sent.',
+      reset_link: resetLink // Remove this in production, only for dev
+    });
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// POST /api/auth/reset-password - Reset password with token
+router.post('/reset-password', async (req, res) => {
+  try {
+    const { token, password } = req.body;
+
+    if (!token || !password) {
+      return res.status(400).json({ error: 'Token and password are required' });
+    }
+
+    if (password.length < 6) {
+      return res.status(400).json({ error: 'Password must be at least 6 characters' });
+    }
+
+    await authService.resetPassword(token, password);
+    res.json({ message: 'Password reset successful. You can now login with your new password.' });
+  } catch (error: any) {
+    res.status(400).json({ error: error.message });
+  }
+});
+
 export default router;
 

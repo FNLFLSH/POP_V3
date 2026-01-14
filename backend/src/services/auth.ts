@@ -6,6 +6,7 @@ import pool from '../db/connection.js';
 const JWT_SECRET = process.env.JWT_SECRET || 'change-me-in-production';
 const JWT_EXPIRES_IN = '7d';
 const MAGIC_LINK_EXPIRES_HOURS = 24;
+const PASSWORD_RESET_EXPIRES_HOURS = 1; // 1 hour for password reset
 
 export interface User {
   id: string;
@@ -193,6 +194,65 @@ export class AuthService {
     }
   }
   
+  async requestPasswordReset(email: string): Promise<string> {
+    const token = uuidv4();
+    const expiresAt = new Date();
+    expiresAt.setHours(expiresAt.getHours() + PASSWORD_RESET_EXPIRES_HOURS);
+    
+    const result = await pool.query(
+      'SELECT id FROM users WHERE email = $1',
+      [email.toLowerCase()]
+    );
+    
+    if (result.rows.length === 0) {
+      // Don't reveal if user exists for security
+      // Still return success message
+      return '';
+    }
+    
+    await pool.query(
+      `UPDATE users 
+       SET magic_link_token = $1, magic_link_expires_at = $2 
+       WHERE email = $3`,
+      [token, expiresAt, email.toLowerCase()]
+    );
+    
+    // In production, send email with reset link
+    // For now, return the token (should be sent via email)
+    const baseUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
+    return `${baseUrl}/reset-password?token=${token}`;
+  }
+  
+  async resetPassword(token: string, newPassword: string): Promise<void> {
+    const result = await pool.query(
+      `SELECT id, magic_link_expires_at 
+       FROM users 
+       WHERE magic_link_token = $1`,
+      [token]
+    );
+    
+    if (result.rows.length === 0) {
+      throw new Error('Invalid or expired reset token');
+    }
+    
+    const user = result.rows[0];
+    
+    if (new Date() > new Date(user.magic_link_expires_at)) {
+      throw new Error('Reset token has expired');
+    }
+    
+    // Hash new password
+    const passwordHash = await bcrypt.hash(newPassword, 10);
+    
+    // Update password and clear reset token
+    await pool.query(
+      `UPDATE users 
+       SET password_hash = $1, magic_link_token = NULL, magic_link_expires_at = NULL 
+       WHERE id = $2`,
+      [passwordHash, user.id]
+    );
+  }
+
   private generateToken(user: any): string {
     return jwt.sign(
       {

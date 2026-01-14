@@ -30,6 +30,12 @@ export default function HostLayout({ children }: HostLayoutProps) {
       setUser({ role: 'host' }); // You can decode token to get user info
       setLoading(false);
     } catch (error: any) {
+      console.error('Auth check failed:', error);
+      console.error('Error details:', {
+        status: error.response?.status,
+        data: error.response?.data,
+        message: error.message
+      });
       // Token invalid or not host
       localStorage.removeItem('token');
       navigate('/');

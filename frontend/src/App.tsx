@@ -12,6 +12,8 @@ import HostLogin from './components/host/HostLogin';
 import HostLayout from './components/host/HostLayout';
 import HostDashboard from './components/host/HostDashboard';
 import HostEventCreator from './components/host/HostEventCreator';
+import ForgotPassword from './components/host/ForgotPassword';
+import ResetPassword from './components/host/ResetPassword';
 
 function App() {
   return (
@@ -19,6 +21,8 @@ function App() {
       <Routes>
         {/* Host Routes - Root path shows host login */}
         <Route path="/" element={<HostLogin />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
         <Route
           path="/host"
           element={

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import api from '../../utils/api';
 import './HostLogin.css';
 
@@ -40,16 +40,30 @@ export default function HostLogin() {
         const response = await api.post('/api/auth/login', { email, password });
         const { token, user } = response.data;
 
+        if (!token || !user) {
+          setError('Invalid response from server');
+          console.error('Missing token or user in response:', response.data);
+          return;
+        }
+
         if (user.role !== 'host') {
           setError('Host access required');
           return;
         }
 
         localStorage.setItem('token', token);
+        console.log('Login successful, token saved, navigating to /host');
         navigate('/host');
       }
     } catch (err: any) {
-      setError(err.response?.data?.error || (isSignup ? 'Signup failed' : 'Login failed'));
+      console.error('Auth error:', err);
+      const errorMessage = err.response?.data?.error || err.message || (isSignup ? 'Signup failed' : 'Login failed');
+      setError(errorMessage);
+      console.error('Error details:', {
+        status: err.response?.status,
+        data: err.response?.data,
+        message: err.message
+      });
     } finally {
       setLoading(false);
     }
@@ -125,6 +139,14 @@ export default function HostLogin() {
                 : "Don't have an account? Sign up"}
             </button>
           </div>
+
+          {!isSignup && (
+            <div className="forgot-password-link">
+              <Link to="/forgot-password" className="forgot-link">
+                Forgot your password?
+              </Link>
+            </div>
+          )}
         </form>
       </div>
     </div>
