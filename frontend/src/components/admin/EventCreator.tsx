@@ -40,6 +40,7 @@ export default function EventCreator() {
   const [crop, setCrop] = useState({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(1);
   const [croppedAreaPixels, setCroppedAreaPixels] = useState<Area | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
 
   // Step 4: Event Created
   const [createdEventId, setCreatedEventId] = useState<string | null>(null);
@@ -502,7 +503,36 @@ export default function EventCreator() {
                   </div>
                 </div>
               ) : (
-                <label className="upload-label">
+                <label 
+                  className={`upload-label ${isDragging ? 'dragging' : ''}`}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setIsDragging(false);
+                    const file = e.dataTransfer.files[0];
+                    if (file && file.type.startsWith('image/')) {
+                      handleImageUpload(file);
+                    }
+                  }}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setIsDragging(true);
+                  }}
+                  onDragEnter={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setIsDragging(true);
+                  }}
+                  onDragLeave={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    // Only set to false if we're actually leaving the label area
+                    if (!e.currentTarget.contains(e.relatedTarget as Node)) {
+                      setIsDragging(false);
+                    }
+                  }}
+                >
                   <input
                     type="file"
                     accept="image/*"

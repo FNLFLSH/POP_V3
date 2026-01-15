@@ -40,6 +40,8 @@ export default function HostEventCreator() {
   const [crop, setCrop] = useState({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(1);
   const [croppedAreaPixels, setCroppedAreaPixels] = useState<Area | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
+  const [selectedStyle, setSelectedStyle] = useState<'gradient' | 'solid' | 'wave'>('gradient');
 
   // Step 4: Event Created
   const [createdEventId, setCreatedEventId] = useState<string | null>(null);
@@ -238,6 +240,7 @@ export default function HostEventCreator() {
         metadata: {
           cover_image_url: uploadedImageUrl,
           colors: extractedColors,
+          style: selectedStyle,
         },
       };
 
@@ -511,7 +514,36 @@ export default function HostEventCreator() {
                   </div>
                 </div>
               ) : (
-                <label className="upload-label">
+                <label 
+                  className={`upload-label ${isDragging ? 'dragging' : ''}`}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setIsDragging(false);
+                    const file = e.dataTransfer.files[0];
+                    if (file && file.type.startsWith('image/')) {
+                      handleImageUpload(file);
+                    }
+                  }}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setIsDragging(true);
+                  }}
+                  onDragEnter={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setIsDragging(true);
+                  }}
+                  onDragLeave={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    // Only set to false if we're actually leaving the label area
+                    if (!e.currentTarget.contains(e.relatedTarget as Node)) {
+                      setIsDragging(false);
+                    }
+                  }}
+                >
                   <input
                     type="file"
                     accept="image/*"
@@ -541,30 +573,75 @@ export default function HostEventCreator() {
           </div>
         )}
 
-        {/* Step 3: Preview */}
+        {/* Step 3: Preview & Style Selection */}
         {currentStep === 3 && coverImageUrl && extractedColors && (
           <div className="step-content">
-            <h2>Preview</h2>
+            <h2>Preview & Style Selection</h2>
             <p className="step-description">
-              This is how your event will look to attendees:
+              Choose a style and see how your event will look to attendees:
             </p>
-            <EventPreview
-              event={{
-                title: eventName,
-                description,
-                location,
-                start_time: startTime ? startTime.toISOString() : new Date().toISOString(),
-                end_time: endTime ? endTime.toISOString() : undefined,
-              }}
-              ticketTypes={ticketTypes.map(tt => ({
-                id: '',
-                name: tt.name,
-                price_cents: isPaid ? tt.price_cents : 0,
-                quantity_available: tt.quantity_total || null,
-              }))}
-              coverImageUrl={coverImageUrl}
-              colors={extractedColors}
-            />
+
+            {/* Style Selector */}
+            <div className="style-selector">
+              <h3>Choose Website Style</h3>
+              <div className="style-options">
+                <button
+                  className={`style-option ${selectedStyle === 'gradient' ? 'active' : ''}`}
+                  onClick={() => setSelectedStyle('gradient')}
+                >
+                  <div className="style-preview gradient-preview">
+                    <div className="style-gradient" style={{
+                      background: `linear-gradient(135deg, ${extractedColors.primary} 0%, ${extractedColors.secondary} 50%, ${extractedColors.accent} 100%)`
+                    }} />
+                  </div>
+                  <span>Gradient</span>
+                </button>
+                <button
+                  className={`style-option ${selectedStyle === 'solid' ? 'active' : ''}`}
+                  onClick={() => setSelectedStyle('solid')}
+                >
+                  <div className="style-preview solid-preview">
+                    <div className="style-solid" style={{ background: extractedColors.primary }} />
+                  </div>
+                  <span>Solid</span>
+                </button>
+                <button
+                  className={`style-option ${selectedStyle === 'wave' ? 'active' : ''}`}
+                  onClick={() => setSelectedStyle('wave')}
+                >
+                  <div className="style-preview wave-preview">
+                    <div className="style-wave" style={{
+                      background: `repeating-linear-gradient(45deg, ${extractedColors.primary}, ${extractedColors.primary} 10px, ${extractedColors.secondary} 10px, ${extractedColors.secondary} 20px)`
+                    }} />
+                  </div>
+                  <span>Wave</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Preview */}
+            <div className="preview-container">
+              <h3>Preview</h3>
+              <EventPreview
+                event={{
+                  title: eventName,
+                  description,
+                  location,
+                  start_time: startTime ? startTime.toISOString() : new Date().toISOString(),
+                  end_time: endTime ? endTime.toISOString() : undefined,
+                }}
+                ticketTypes={ticketTypes.map(tt => ({
+                  id: '',
+                  name: tt.name,
+                  price_cents: isPaid ? tt.price_cents : 0,
+                  quantity_available: tt.quantity_total || null,
+                }))}
+                coverImageUrl={coverImageUrl}
+                colors={extractedColors}
+                style={selectedStyle}
+              />
+            </div>
+
             <div className="step-actions">
               <button onClick={handleBack} className="back-btn">
                 Back

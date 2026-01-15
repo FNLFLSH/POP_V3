@@ -1,13 +1,7 @@
 import pg from 'pg';
 import dotenv from 'dotenv';
-import dns from 'dns';
 
 dotenv.config();
-
-// Force IPv4 for DNS resolution on Windows (fixes getaddrinfo ENOTFOUND)
-if (process.platform === 'win32') {
-  dns.setDefaultResultOrder('ipv4first');
-}
 
 const { Pool } = pg;
 
@@ -19,6 +13,31 @@ if (!DATABASE_URL) {
   process.exit(1);
 }
 
+// Validate Supabase connection string format
+// Supabase migrated from old format (db.xxx.supabase.co) to new pooler format
+// Old format causes DNS resolution failures (getaddrinfo ENOTFOUND)
+if (DATABASE_URL.includes('supabase.co')) {
+  const isOldFormat = DATABASE_URL.includes('db.') && DATABASE_URL.match(/db\.[a-z0-9]+\.supabase\.co/);
+  const isNewFormat = DATABASE_URL.includes('pooler.supabase.com');
+  
+  if (isOldFormat && !isNewFormat) {
+    console.error('');
+    console.error('❌ FATAL ERROR: Invalid Supabase connection string format');
+    console.error('');
+    console.error('   The old Supabase connection format (db.xxx.supabase.co) no longer works.');
+    console.error('   DNS resolution fails, causing "getaddrinfo ENOTFOUND" errors.');
+    console.error('');
+    console.error('   ✅ REQUIRED: Use the NEW pooler format:');
+    console.error('      postgresql://postgres.[ref]:[password]@aws-0-[region].pooler.supabase.com:5432/postgres');
+    console.error('');
+    console.error('   📍 Get the correct connection string from:');
+    console.error('      Supabase Dashboard → Settings → Database → Connection String');
+    console.error('      Select "URI" or "Pooler" tab (NOT "Direct")');
+    console.error('');
+    process.exit(1);
+  }
+}
+
 // Supabase requires SSL connections, detect from connection string
 const isSupabase = DATABASE_URL.includes('supabase.co');
 const needsSSL = process.env.NODE_ENV === 'production' || isSupabase;
@@ -28,19 +47,6 @@ const pool = new Pool({
   ssl: needsSSL ? { rejectUnauthorized: false } : false,
   connectionTimeoutMillis: 10000,
   idleTimeoutMillis: 30000,
-});
-
-// Connection event handlers (only log on actual connection/error during use)
-pool.on('connect', () => {
-  // Connection established - only log if needed for debugging
-});
-
-pool.on('error', (err: Error) => {
-  // Only log errors during actual database operations, not on startup
-  if (err.message.includes('getaddrinfo ENOTFOUND')) {
-    console.error('❌ Database connection error: DNS resolution failed');
-    console.error('   Check your DATABASE_URL and network connection');
-  }
 });
 
 export default pool;

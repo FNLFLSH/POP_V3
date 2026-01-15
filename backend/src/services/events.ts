@@ -115,6 +115,20 @@ export class EventService {
     return this.mapEvent(result.rows[0]);
   }
 
+  async deleteEvent(eventId: string, businessId: string): Promise<void> {
+    // Verify event belongs to business
+    const event = await this.getEventById(eventId, businessId);
+    if (!event) {
+      throw new Error('Event not found or access denied');
+    }
+
+    // Delete event (cascade will handle related records)
+    await pool.query(
+      'DELETE FROM events WHERE id = $1 AND business_id = $2',
+      [eventId, businessId]
+    );
+  }
+
   async createTicketType(eventId: string, ticketTypeData: Partial<TicketType>): Promise<TicketType> {
     // Verify event belongs to business (should be done via middleware, but double-check)
     const result = await pool.query(

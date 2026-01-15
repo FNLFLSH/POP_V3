@@ -2,10 +2,76 @@
   min-height: 100vh;
   background: #0a0a0a;
   position: relative;
-  overflow: hidden;
+  overflow-x: hidden;
+}
+
+.header-hover-zone {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 100px;
+  z-index: 999;
+  pointer-events: auto;
+}
+
+.home-header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  background: rgba(10, 10, 10, 0.95);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 1rem 2rem;
+  backdrop-filter: blur(10px);
+  z-index: 1000;
+  transition: transform 0.3s ease-in-out, opacity 0.3s ease-in-out;
+  transform: translateY(0);
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.home-header.hidden {
+  transform: translateY(-100%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.home-header-content {
+  max-width: 1400px;
+  margin: 0 auto;
   display: flex;
+  justify-content: space-between;
   align-items: center;
-  justify-content: center;
+}
+
+.home-header-logo {
+  font-size: 1.5rem;
+  font-weight: 800;
+  background: linear-gradient(135deg, #ff006e 0%, #8338ec 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  margin: 0;
+}
+
+.home-header-nav {
+  display: flex;
+  gap: 1.5rem;
+  align-items: center;
+}
+
+.home-header-nav .nav-link {
+  color: #ffffff;
+  text-decoration: none;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  transition: color 0.2s;
+  padding: 0.5rem 0;
+}
+
+.home-header-nav .nav-link:hover {
+  color: #8338ec;
 }
 
 .home-hero {
@@ -13,11 +79,20 @@
   z-index: 1;
   width: 100%;
   max-width: 1200px;
-  padding: 2rem;
+  margin: 0 auto;
+  padding: 8rem 2rem 2rem;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.home-hero-content-wrapper {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 4rem;
   align-items: center;
+  width: 100%;
 }
 
 .home-content {
@@ -159,6 +234,10 @@
 
 @media (max-width: 968px) {
   .home-hero {
+    padding: 6rem 2rem 2rem;
+  }
+
+  .home-hero-content-wrapper {
     grid-template-columns: 1fr;
     text-align: center;
     gap: 3rem;
@@ -178,8 +257,12 @@
 }
 
 @media (max-width: 640px) {
+  .home-header {
+    padding: 1rem;
+  }
+
   .home-hero {
-    padding: 1.5rem;
+    padding: 5rem 1.5rem 1.5rem;
   }
 
   .home-logo {

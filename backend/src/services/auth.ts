@@ -118,33 +118,39 @@ export class AuthService {
   }
   
   async login(email: string, password: string): Promise<AuthResult> {
-    const result = await pool.query(
-      'SELECT id, email, password_hash, business_id, role FROM users WHERE email = $1',
-      [email.toLowerCase()]
-    );
+    const client = await pool.connect();
     
-    if (result.rows.length === 0) {
-      throw new Error('Invalid credentials');
+    try {
+      const result = await client.query(
+        'SELECT id, email, password_hash, business_id, role FROM users WHERE email = $1',
+        [email.toLowerCase()]
+      );
+      
+      if (result.rows.length === 0) {
+        throw new Error('Invalid credentials');
+      }
+      
+      const user = result.rows[0];
+      const isValid = await bcrypt.compare(password, user.password_hash);
+      
+      if (!isValid) {
+        throw new Error('Invalid credentials');
+      }
+      
+      const token = this.generateToken(user);
+      
+      return {
+        user: {
+          id: user.id,
+          business_id: user.business_id,
+          email: user.email,
+          role: user.role,
+        },
+        token,
+      };
+    } finally {
+      client.release();
     }
-    
-    const user = result.rows[0];
-    const isValid = await bcrypt.compare(password, user.password_hash);
-    
-    if (!isValid) {
-      throw new Error('Invalid credentials');
-    }
-    
-    const token = this.generateToken(user);
-    
-    return {
-      user: {
-        id: user.id,
-        business_id: user.business_id,
-        email: user.email,
-        role: user.role,
-      },
-      token,
-    };
   }
   
   async generateMagicLink(email: string): Promise<string> {

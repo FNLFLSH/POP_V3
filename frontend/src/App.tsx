@@ -12,6 +12,7 @@ import HostLogin from './components/host/HostLogin';
 import HostLayout from './components/host/HostLayout';
 import HostDashboard from './components/host/HostDashboard';
 import HostEventCreator from './components/host/HostEventCreator';
+import Profile from './components/host/Profile';
 import ForgotPassword from './components/host/ForgotPassword';
 import ResetPassword from './components/host/ResetPassword';
 
@@ -36,6 +37,14 @@ function App() {
           element={
             <HostLayout>
               <HostEventCreator />
+            </HostLayout>
+          }
+        />
+        <Route
+          path="/host/profile"
+          element={
+            <HostLayout>
+              <Profile />
             </HostLayout>
           }
         />

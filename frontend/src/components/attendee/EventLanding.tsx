@@ -116,22 +116,52 @@ export default function EventLanding() {
     });
   };
 
-  // Get colors from metadata or use defaults
+  // Get colors and style from metadata or use defaults
   const colors = event.metadata?.colors || {
     primary: '#ff006e',
     secondary: '#8338ec',
     accent: '#3a86ff',
   };
+  const style = event.metadata?.style || 'gradient';
 
   const coverImageUrl = event.metadata?.cover_image_url;
 
+  const hexToRgba = (hex: string, alpha: number) => {
+    const r = parseInt(hex.slice(1, 3), 16);
+    const g = parseInt(hex.slice(3, 5), 16);
+    const b = parseInt(hex.slice(5, 7), 16);
+    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+  };
+
+  const getBackgroundStyle = () => {
+    switch (style) {
+      case 'gradient':
+        return {
+          background: `linear-gradient(135deg, ${hexToRgba(colors.primary, 0.08)} 0%, ${hexToRgba(colors.secondary, 0.08)} 50%, ${hexToRgba(colors.accent, 0.08)} 100%)`,
+        };
+      case 'solid':
+        return {
+          background: hexToRgba(colors.primary, 0.12),
+        };
+      case 'wave':
+        return {
+          background: `repeating-linear-gradient(45deg, ${hexToRgba(colors.primary, 0.06)}, ${hexToRgba(colors.primary, 0.06)} 20px, ${hexToRgba(colors.secondary, 0.06)} 20px, ${hexToRgba(colors.secondary, 0.06)} 40px)`,
+        };
+      default:
+        return {
+          background: `linear-gradient(135deg, ${hexToRgba(colors.primary, 0.08)} 0%, ${hexToRgba(colors.secondary, 0.08)} 50%, ${hexToRgba(colors.accent, 0.08)} 100%)`,
+        };
+    }
+  };
+
   return (
     <div
-      className="event-landing"
+      className={`event-landing event-style-${style}`}
       style={{
         '--color-primary': colors.primary,
         '--color-secondary': colors.secondary,
         '--color-accent': colors.accent,
+        ...getBackgroundStyle(),
       } as React.CSSProperties}
     >
       <div

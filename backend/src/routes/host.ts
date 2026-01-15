@@ -1,9 +1,12 @@
 import { Router } from 'express';
+import multer from 'multer';
 import { authenticateToken, requireBusiness, AuthRequest } from '../middleware/auth.js';
 import eventService from '../services/events.js';
 import analyticsService from '../services/analytics.js';
+import storageService from '../services/storage.js';
 
 const router = Router();
+const upload = multer({ storage: multer.memoryStorage() });
 
 // All host routes require authentication and business association
 router.use(authenticateToken);
@@ -189,6 +192,63 @@ router.get('/metrics', async (req: AuthRequest, res) => {
 
     const metrics = await analyticsService.getBusinessMetrics(req.user.business_id);
     res.json(metrics);
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// DELETE /api/host/events/:id - Delete event
+router.delete('/events/:id', async (req: AuthRequest, res) => {
+  try {
+    if (!req.user?.business_id) {
+      return res.status(403).json({ error: 'Business association required' });
+    }
+
+    const { id } = req.params;
+    await eventService.deleteEvent(id, req.user.business_id);
+    res.json({ message: 'Event deleted successfully' });
+  } catch (error: any) {
+    if (error.message.includes('not found')) {
+      return res.status(404).json({ error: error.message });
+    }
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// GET /api/host/me - Get current user info
+router.get('/me', async (req: AuthRequest, res) => {
+  try {
+    if (!req.user) {
+      return res.status(401).json({ error: 'Not authenticated' });
+    }
+
+    res.json({
+      user: {
+        id: req.user.id,
+        email: req.user.email,
+        business_id: req.user.business_id,
+        role: req.user.role,
+      },
+    });
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// POST /api/host/upload-image - Upload event cover image
+router.post('/upload-image', upload.single('image'), async (req: AuthRequest, res) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ error: 'No image file provided' });
+    }
+
+    const imageUrl = await storageService.uploadImage(
+      req.file.buffer,
+      req.file.originalname,
+      req.file.mimetype
+    );
+
+    res.json({ imageUrl });
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }

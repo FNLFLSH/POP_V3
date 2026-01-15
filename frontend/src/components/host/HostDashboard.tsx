@@ -7,6 +7,7 @@ export default function HostDashboard() {
   const navigate = useNavigate();
   const [events, setEvents] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [deletingEventId, setDeletingEventId] = useState<string | null>(null);
 
   useEffect(() => {
     loadEvents();
@@ -20,6 +21,26 @@ export default function HostDashboard() {
       console.error('Failed to load events:', error);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleDeleteEvent = async (eventId: string, eventTitle: string, e: React.MouseEvent) => {
+    e.stopPropagation(); // Prevent card click
+    
+    if (!window.confirm(`Are you sure you want to delete "${eventTitle}"? This action cannot be undone.`)) {
+      return;
+    }
+
+    setDeletingEventId(eventId);
+    try {
+      await api.delete(`/api/host/events/${eventId}`);
+      // Remove event from list
+      setEvents(events.filter(event => event.id !== eventId));
+    } catch (error: any) {
+      console.error('Failed to delete event:', error);
+      alert(error.response?.data?.error || 'Failed to delete event');
+    } finally {
+      setDeletingEventId(null);
     }
   };
 
@@ -51,7 +72,17 @@ export default function HostDashboard() {
                   className="event-card"
                   onClick={() => navigate(`/events/${event.id}`)}
                 >
-                  <h3>{event.title}</h3>
+                  <div className="event-card-header">
+                    <h3>{event.title}</h3>
+                    <button
+                      className="delete-event-btn"
+                      onClick={(e) => handleDeleteEvent(event.id, event.title, e)}
+                      disabled={deletingEventId === event.id}
+                      title="Delete event"
+                    >
+                      {deletingEventId === event.id ? '...' : '×'}
+                    </button>
+                  </div>
                   <p className="event-status">{event.status}</p>
                   <p className="event-date">
                     {new Date(event.start_time).toLocaleDateString()}

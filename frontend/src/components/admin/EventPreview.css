@@ -6,7 +6,10 @@
   max-width: 600px;
   margin: 0 auto;
   position: relative;
+  min-height: 100vh;
 }
+
+/* Background styles are applied via inline styles in the component */
 
 .preview-event-image {
   width: 100%;

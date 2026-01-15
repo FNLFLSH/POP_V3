@@ -14,6 +14,7 @@ export default function HostLayout({ children }: HostLayoutProps) {
   const [user, setUser] = useState<any>(null);
   
   const isCreateEventPage = location.pathname === '/host/create-event';
+  const isProfilePage = location.pathname === '/host/profile';
 
   useEffect(() => {
     checkAuth();
@@ -27,10 +28,18 @@ export default function HostLayout({ children }: HostLayoutProps) {
     }
 
     try {
-      // Verify token by making a request to a protected endpoint
-      const response = await api.get('/api/host/events');
+      // Verify token and get user info
+      const [eventsResponse, userResponse] = await Promise.all([
+        api.get('/api/host/events'),
+        api.get('/api/host/me').catch(() => null) // Fallback if endpoint doesn't exist yet
+      ]);
+      
       // If we get here, user is authenticated
-      setUser({ role: 'host' });
+      if (userResponse?.data?.user) {
+        setUser(userResponse.data.user);
+      } else {
+        setUser({ role: 'host' });
+      }
       setLoading(false);
     } catch (error: any) {
       console.error('Auth check failed:', error);
@@ -48,6 +57,22 @@ export default function HostLayout({ children }: HostLayoutProps) {
   const handleLogout = () => {
     localStorage.removeItem('token');
     navigate('/');
+  };
+
+  const getUserDisplayName = () => {
+    if (user?.email) {
+      // Extract name from email (part before @) or use email
+      const emailPart = user.email.split('@')[0];
+      return emailPart.charAt(0).toUpperCase() + emailPart.slice(1);
+    }
+    return 'User';
+  };
+
+  const getUserInitial = () => {
+    if (user?.email) {
+      return user.email.charAt(0).toUpperCase();
+    }
+    return 'U';
   };
 
   if (loading) {
@@ -70,9 +95,20 @@ export default function HostLayout({ children }: HostLayoutProps) {
             POP
           </h1>
           {!isCreateEventPage && (
-            <button onClick={handleLogout} className="nav-link logout">
-              Logout
-            </button>
+            <div className="header-actions">
+              <div 
+                className="profile-button-container"
+                onClick={() => navigate('/host/profile')}
+              >
+                <button className="profile-button">
+                  {getUserInitial()}
+                </button>
+                <span className="profile-name">{getUserDisplayName()}</span>
+              </div>
+              <button onClick={handleLogout} className="nav-link logout">
+                Logout
+              </button>
+            </div>
           )}
         </div>
       </header>
