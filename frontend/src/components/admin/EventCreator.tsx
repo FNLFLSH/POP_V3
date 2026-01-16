@@ -171,8 +171,16 @@ export default function EventCreator() {
       // Crop and upload image
       setLoading(true);
       try {
-        if (!croppedAreaPixels) {
-          throw new Error('Crop area not set. Please adjust the image.');
+        // Wait a moment for cropper to initialize if needed
+        let finalCropArea = croppedAreaPixels;
+        if (!finalCropArea) {
+          // Wait for cropper to calculate initial crop area
+          await new Promise(resolve => setTimeout(resolve, 200));
+          finalCropArea = croppedAreaPixels;
+        }
+        
+        if (!finalCropArea || finalCropArea.width === 0 || finalCropArea.height === 0) {
+          throw new Error('Crop area not set. Please wait for the image to load or adjust the crop.');
         }
 
         const croppedBlob = await getCroppedImg(coverImageUrl, finalCropArea);

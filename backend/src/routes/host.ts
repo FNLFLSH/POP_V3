@@ -5,8 +5,9 @@ import eventService from '../services/events.js';
 import analyticsService from '../services/analytics.js';
 import storageService from '../services/storage.js';
 
-const router = Router();
 const upload = multer({ storage: multer.memoryStorage() });
+
+const router = Router();
 
 // All host routes require authentication and business association
 router.use(authenticateToken);

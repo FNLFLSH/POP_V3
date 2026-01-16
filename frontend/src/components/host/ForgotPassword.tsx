@@ -33,9 +33,9 @@ export default function ForgotPassword() {
 
   return (
     <div className="forgot-password">
-      <div className="forgot-password-container">
-        <h1 className="forgot-password-logo">POP</h1>
-        <p className="forgot-password-subtitle">Reset your password</p>
+      <div className="login-container">
+        <h1 className="login-logo">POP</h1>
+        <p className="login-subtitle">Reset your password</p>
 
         {success ? (
           <div className="success-message">
@@ -49,12 +49,14 @@ export default function ForgotPassword() {
                 <p className="reset-link-note">In production, this link would be sent via email.</p>
               </div>
             )}
-            <Link to="/" className="back-to-login">
-              Back to Login
-            </Link>
+            <div className="back-link">
+              <Link to="/" className="back-to-login-link">
+                Back to Login
+              </Link>
+            </div>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} className="forgot-password-form">
+          <form onSubmit={handleSubmit} className="login-form">
             {error && <div className="error-message">{error}</div>}
 
             <div className="form-group">
@@ -71,7 +73,7 @@ export default function ForgotPassword() {
               </p>
             </div>
 
-            <button type="submit" disabled={loading} className="submit-btn">
+            <button type="submit" disabled={loading} className="login-btn">
               {loading ? 'Sending...' : 'Send Reset Link'}
             </button>
 

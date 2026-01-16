@@ -5,7 +5,7 @@ import DatePicker from 'react-datepicker';
 import 'react-datepicker/dist/react-datepicker.css';
 import Cropper, { Area } from 'react-easy-crop';
 import api from '../../utils/api';
-import { extractColorsFromFile, ExtractedColors } from '../../utils/colorExtractor';
+import { extractColorsFromFile, extractAllColorPalettesFromFile, ExtractedColors, ColorPalette } from '../../utils/colorExtractor';
 import EventPreview from '../admin/EventPreview';
 import '../admin/EventCreator.css';
 
@@ -36,12 +36,15 @@ export default function HostEventCreator() {
   const [coverImage, setCoverImage] = useState<File | null>(null);
   const [coverImageUrl, setCoverImageUrl] = useState<string | null>(null);
   const [extractedColors, setExtractedColors] = useState<ExtractedColors | null>(null);
+  const [allColorPalettes, setAllColorPalettes] = useState<ColorPalette[]>([]);
+  const [carouselIndex, setCarouselIndex] = useState(0);
   const [uploadedImageUrl, setUploadedImageUrl] = useState<string | null>(null);
   const [crop, setCrop] = useState({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(1);
   const [croppedAreaPixels, setCroppedAreaPixels] = useState<Area | null>(null);
   const [isDragging, setIsDragging] = useState(false);
-  const [selectedStyle, setSelectedStyle] = useState<'gradient' | 'solid' | 'wave'>('gradient');
+  const [selectedStyle, setSelectedStyle] = useState<'gradient' | 'solid'>('gradient');
+  const [selectedPaletteIndex, setSelectedPaletteIndex] = useState(0);
 
   // Step 4: Event Created
   const [createdEventId, setCreatedEventId] = useState<string | null>(null);
@@ -74,13 +77,21 @@ export default function HostEventCreator() {
     try {
       const colors = await extractColorsFromFile(file);
       setExtractedColors(colors);
+      // Also extract all color palettes for carousel
+      const palettes = await extractAllColorPalettesFromFile(file);
+      setAllColorPalettes(palettes);
+      if (palettes.length > 0) {
+        setExtractedColors(palettes[0]); // Set first palette as default
+      }
     } catch (error) {
       console.error('Failed to extract colors:', error);
-      setExtractedColors({
+      const defaultColors = {
         primary: '#ff006e',
         secondary: '#8338ec',
         accent: '#3a86ff',
-      });
+      };
+      setExtractedColors(defaultColors);
+      setAllColorPalettes([defaultColors]);
     }
   };
 
@@ -574,49 +585,74 @@ export default function HostEventCreator() {
         )}
 
         {/* Step 3: Preview & Style Selection */}
-        {currentStep === 3 && coverImageUrl && extractedColors && (
+        {currentStep === 3 && coverImageUrl && allColorPalettes.length > 0 && (
           <div className="step-content">
             <h2>Preview & Style Selection</h2>
             <p className="step-description">
               Choose a style and see how your event will look to attendees:
             </p>
 
-            {/* Style Selector */}
+            {/* Color Palette Carousel */}
             <div className="style-selector">
-              <h3>Choose Website Style</h3>
-              <div className="style-options">
-                <button
-                  className={`style-option ${selectedStyle === 'gradient' ? 'active' : ''}`}
-                  onClick={() => setSelectedStyle('gradient')}
-                >
-                  <div className="style-preview gradient-preview">
-                    <div className="style-gradient" style={{
-                      background: `linear-gradient(135deg, ${extractedColors.primary} 0%, ${extractedColors.secondary} 50%, ${extractedColors.accent} 100%)`
-                    }} />
+              <h3>Choose Color Palette & Style</h3>
+              {allColorPalettes.length > 0 && (
+                <div className="color-carousel-container">
+                  <button
+                    className="carousel-arrow carousel-arrow-left"
+                    onClick={() => setCarouselIndex(Math.max(0, carouselIndex - 1))}
+                    disabled={carouselIndex === 0}
+                  >
+                    ←
+                  </button>
+                  <div className="color-carousel">
+                    {allColorPalettes.slice(carouselIndex, Math.min(carouselIndex + 3, allColorPalettes.length)).map((palette, idx) => {
+                      const actualIndex = carouselIndex + idx;
+                      const isSelected = actualIndex === selectedPaletteIndex;
+                      return (
+                        <div key={actualIndex} className="color-palette-item">
+                          <div className="palette-options">
+                            <button
+                              className={`palette-option ${isSelected && selectedStyle === 'gradient' ? 'active' : ''}`}
+                              onClick={() => {
+                                setSelectedPaletteIndex(actualIndex);
+                                setSelectedStyle('gradient');
+                                setExtractedColors(palette);
+                              }}
+                            >
+                              <div className="style-preview gradient-preview">
+                                <div className="style-gradient" style={{
+                                  background: `linear-gradient(135deg, ${palette.primary} 0%, ${palette.secondary} 50%, ${palette.accent} 100%)`
+                                }} />
+                              </div>
+                              <span>Gradient</span>
+                            </button>
+                            <button
+                              className={`palette-option ${isSelected && selectedStyle === 'solid' ? 'active' : ''}`}
+                              onClick={() => {
+                                setSelectedPaletteIndex(actualIndex);
+                                setSelectedStyle('solid');
+                                setExtractedColors(palette);
+                              }}
+                            >
+                              <div className="style-preview solid-preview">
+                                <div className="style-solid" style={{ background: palette.primary }} />
+                              </div>
+                              <span>Solid</span>
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
                   </div>
-                  <span>Gradient</span>
-                </button>
-                <button
-                  className={`style-option ${selectedStyle === 'solid' ? 'active' : ''}`}
-                  onClick={() => setSelectedStyle('solid')}
-                >
-                  <div className="style-preview solid-preview">
-                    <div className="style-solid" style={{ background: extractedColors.primary }} />
-                  </div>
-                  <span>Solid</span>
-                </button>
-                <button
-                  className={`style-option ${selectedStyle === 'wave' ? 'active' : ''}`}
-                  onClick={() => setSelectedStyle('wave')}
-                >
-                  <div className="style-preview wave-preview">
-                    <div className="style-wave" style={{
-                      background: `repeating-linear-gradient(45deg, ${extractedColors.primary}, ${extractedColors.primary} 10px, ${extractedColors.secondary} 10px, ${extractedColors.secondary} 20px)`
-                    }} />
-                  </div>
-                  <span>Wave</span>
-                </button>
-              </div>
+                  <button
+                    className="carousel-arrow carousel-arrow-right"
+                    onClick={() => setCarouselIndex(Math.min(Math.max(0, allColorPalettes.length - 3), carouselIndex + 1))}
+                    disabled={carouselIndex >= Math.max(0, allColorPalettes.length - 3)}
+                  >
+                    →
+                  </button>
+                </div>
+              )}
             </div>
 
             {/* Preview */}
@@ -637,7 +673,7 @@ export default function HostEventCreator() {
                   quantity_available: tt.quantity_total || null,
                 }))}
                 coverImageUrl={coverImageUrl}
-                colors={extractedColors}
+                colors={extractedColors || allColorPalettes[selectedPaletteIndex] || extractedColors}
                 style={selectedStyle}
               />
             </div>

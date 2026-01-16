@@ -107,7 +107,6 @@ export function getPasswordRequirements(): string[] {
     'At least 3 of: uppercase letter, lowercase letter, number, special character',
     'Not a common password',
     'No repeated characters (4+ in a row)',
-    'No sequential patterns (abcd, 1234, qwerty)',
     'Cannot contain your email username or business name',
   ];
 }

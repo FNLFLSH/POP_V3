@@ -5,7 +5,7 @@
  * - At least 3 of 4: uppercase, lowercase, number, special char
  * - Block common passwords
  * - Block personal info (email, name, business name)
- * - Block repeated/sequential patterns
+ * - Block repeated patterns
  */
 
 interface ValidationResult {
@@ -81,12 +81,7 @@ export class PasswordValidator {
       errors.push('Password cannot contain the same character repeated 4 or more times');
     }
 
-    // 6. Block sequential patterns (4+ in a row)
-    if (this.hasSequentialPattern(password)) {
-      errors.push('Password cannot contain sequential patterns (e.g., abcd, 1234, qwerty)');
-    }
-
-    // 7. Block personal info
+    // 6. Block personal info
     if (email) {
       const emailUsername = email.split('@')[0].toLowerCase();
       if (password.toLowerCase().includes(emailUsername) && emailUsername.length >= 3) {
@@ -122,79 +117,6 @@ export class PasswordValidator {
       isValid: errors.length === 0,
       errors,
     };
-  }
-
-  /**
-   * Check for sequential patterns (abcd, 1234, qwerty, etc.)
-   */
-  private static hasSequentialPattern(password: string): boolean {
-    const lower = password.toLowerCase();
-    
-    // Check for sequential letters (abcd, wxyz, etc.)
-    for (let i = 0; i < lower.length - 3; i++) {
-      const seq = lower.substring(i, i + 4);
-      if (this.isSequential(seq, 'abcdefghijklmnopqrstuvwxyz')) {
-        return true;
-      }
-    }
-
-    // Check for sequential numbers (1234, 9876, etc.)
-    for (let i = 0; i < password.length - 3; i++) {
-      const seq = password.substring(i, i + 4);
-      if (this.isSequential(seq, '0123456789')) {
-        return true;
-      }
-    }
-
-    // Check for keyboard patterns (qwerty, asdf, etc.)
-    const keyboardRows = [
-      'qwertyuiop',
-      'asdfghjkl',
-      'zxcvbnm',
-      'qwertyuiop'.split('').reverse().join(''),
-      'asdfghjkl'.split('').reverse().join(''),
-      'zxcvbnm'.split('').reverse().join(''),
-    ];
-
-    for (const row of keyboardRows) {
-      for (let i = 0; i < row.length - 3; i++) {
-        const pattern = row.substring(i, i + 4);
-        if (lower.includes(pattern)) {
-          return true;
-        }
-      }
-    }
-
-    return false;
-  }
-
-  /**
-   * Check if a sequence is sequential in a given alphabet
-   */
-  private static isSequential(seq: string, alphabet: string): boolean {
-    if (seq.length < 4) return false;
-
-    const indices = seq.split('').map(char => alphabet.indexOf(char));
-    
-    // Check forward sequence
-    let isForward = true;
-    for (let i = 1; i < indices.length; i++) {
-      if (indices[i] === -1 || indices[i] !== indices[i - 1] + 1) {
-        isForward = false;
-        break;
-      }
-    }
-
-    // Check reverse sequence
-    let isReverse = true;
-    for (let i = 1; i < indices.length; i++) {
-      if (indices[i] === -1 || indices[i] !== indices[i - 1] - 1) {
-        isReverse = false;
-        break;
-      }
-    }
-
-    return isForward || isReverse;
   }
 }
 
