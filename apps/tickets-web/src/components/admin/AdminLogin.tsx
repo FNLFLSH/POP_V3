@@ -141,7 +141,7 @@ export default function AdminLogin() {
                     );
                     return (
                       <div key={idx} className={`requirement ${isValid && password ? 'valid' : ''}`}>
-                        {isValid && password ? '✓' : '○'} {req}
+                        {isValid && password ? '[OK]' : '[ ]'} {req}
                       </div>
                     );
                   })}

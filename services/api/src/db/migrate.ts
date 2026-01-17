@@ -7,7 +7,7 @@ async function migrate() {
   
   try {
     const migrationSQL = readFileSync(
-      join(process.cwd(), '../database/migrations/001_initial_schema.sql'),
+      join(process.cwd(), '../../infra/supabase/migrations/001_initial_schema.sql'),
       'utf-8'
     );
     
@@ -15,10 +15,10 @@ async function migrate() {
     await client.query(migrationSQL);
     await client.query('COMMIT');
     
-    console.log('✅ Migration completed successfully');
+    console.log('Migration completed successfully');
   } catch (error) {
     await client.query('ROLLBACK');
-    console.error('❌ Migration failed:', error);
+    console.error('Migration failed:', error);
     throw error;
   } finally {
     client.release();

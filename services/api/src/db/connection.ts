@@ -8,7 +8,7 @@ const { Pool } = pg;
 const DATABASE_URL = process.env.DATABASE_URL;
 
 if (!DATABASE_URL) {
-  console.error('❌ FATAL ERROR: DATABASE_URL is not defined in .env');
+  console.error('FATAL ERROR: DATABASE_URL is not defined in .env');
   console.error('   Please add DATABASE_URL to your backend/.env file');
   process.exit(1);
 }
@@ -22,15 +22,15 @@ if (DATABASE_URL.includes('supabase.co')) {
   
   if (isOldFormat && !isNewFormat) {
     console.error('');
-    console.error('❌ FATAL ERROR: Invalid Supabase connection string format');
+    console.error('FATAL ERROR: Invalid Supabase connection string format');
     console.error('');
     console.error('   The old Supabase connection format (db.xxx.supabase.co) no longer works.');
     console.error('   DNS resolution fails, causing "getaddrinfo ENOTFOUND" errors.');
     console.error('');
-    console.error('   ✅ REQUIRED: Use the NEW pooler format:');
+    console.error('   REQUIRED: Use the NEW pooler format:');
     console.error('      postgresql://postgres.[ref]:[password]@aws-0-[region].pooler.supabase.com:5432/postgres');
     console.error('');
-    console.error('   📍 Get the correct connection string from:');
+    console.error('   Get the correct connection string from:');
     console.error('      Supabase Dashboard → Settings → Database → Connection String');
     console.error('      Select "URI" or "Pooler" tab (NOT "Direct")');
     console.error('');

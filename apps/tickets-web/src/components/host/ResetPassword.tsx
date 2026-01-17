@@ -78,7 +78,7 @@ export default function ResetPassword() {
         <div className="reset-password-container">
           <h1 className="reset-password-logo">POP</h1>
           <div className="success-message">
-            <p>✅ Password reset successful!</p>
+            <p>Password reset successful!</p>
             <p>Redirecting to login...</p>
           </div>
         </div>

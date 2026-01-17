@@ -1,0 +1,27 @@
+{
+  "name": "pop-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "POP Tickets monorepo - Ticketing web app and ESM iOS app",
+  "scripts": {
+    "dev": "pnpm --filter './apps/*' --filter './services/*' dev",
+    "dev:web": "pnpm --filter pop-tickets-frontend dev",
+    "dev:api": "pnpm --filter pop-tickets-backend dev",
+    "build": "pnpm --filter './packages/*' build && pnpm --filter './apps/*' build && pnpm --filter './services/*' build",
+    "build:types": "pnpm --filter @pop/types build",
+    "build:permissions": "pnpm --filter @pop/permissions build",
+    "build:web": "pnpm --filter pop-tickets-frontend build",
+    "build:api": "pnpm --filter pop-tickets-backend build",
+    "test": "pnpm --filter './packages/*' test && pnpm --filter './apps/*' test && pnpm --filter './services/*' test",
+    "clean": "pnpm --filter './packages/*' clean && pnpm --filter './apps/*' clean && pnpm --filter './services/*' clean",
+    "migrate": "pnpm --filter pop-tickets-backend migrate"
+  },
+  "devDependencies": {
+    "typescript": "^5.2.2"
+  },
+  "engines": {
+    "node": ">=18.0.0",
+    "pnpm": ">=8.0.0"
+  }
+}
+
