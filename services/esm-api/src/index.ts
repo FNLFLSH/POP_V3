@@ -1,6 +1,7 @@
 import express from 'express';
 import dotenv from 'dotenv';
 import eventRoutes from './routes/events.js';
+import objectTypeRegistry from './services/objectTypeRegistry.js';
 
 dotenv.config();
 
@@ -15,6 +16,8 @@ app.get('/health', (_req, res) => {
   res.json({ status: 'ok', service: 'esm-api' });
 });
 
-app.listen(PORT, () => {
-  console.log(`ESM API running on port ${PORT}`);
+objectTypeRegistry.loadFromDB().then(() => {
+  app.listen(PORT, () => {
+    console.log(`ESM API running on port ${PORT}`);
+  });
 });

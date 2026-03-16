@@ -30,6 +30,7 @@ export interface ObjectTypeDefinition {
   defaultStatus: ObjectStatus;
   allowedRoles: string[];               // role keys that may interact
   capabilities: string[];               // e.g. ['serve_drinks', 'manage_tab']
+  icon?: string;                        // icon identifier for UI
   defaultConfig?: Record<string, any>;  // optional runtime config seed
 }
 

@@ -1,29 +1,37 @@
 import { useState } from 'react'
 import AIEventBuilder from './components/AIEventBuilder'
 import IntroScreen from './components/IntroScreen'
+import DesignLabs from './components/DesignLabs'
 import { useRealtime } from './hooks/useRealtime'
 import { useEventStore } from './store/eventStore'
 
+type View = 'intro' | 'builder' | 'design-labs'
+
 function App() {
-  const [showIntro, setShowIntro] = useState(true)
+  const [view, setView] = useState<View>('intro')
   const currentEvent = useEventStore((state) => state.getCurrentEvent())
-  
-  // Initialize real-time connection for current event
+
   useRealtime(currentEvent?.id || null)
 
-  const handleEnter = () => {
-    setShowIntro(false)
+  if (view === 'intro') {
+    return (
+      <IntroScreen
+        onEnter={() => setView('builder')}
+        onDesignLabs={() => setView('design-labs')}
+      />
+    )
   }
 
-  const handleBackToHome = () => {
-    setShowIntro(true)
+  if (view === 'design-labs') {
+    return (
+      <DesignLabs
+        onBack={() => setView('intro')}
+        onStartBuilding={() => setView('builder')}
+      />
+    )
   }
 
-  if (showIntro) {
-    return <IntroScreen onEnter={handleEnter} />
-  }
-
-  return <AIEventBuilder onBackToHome={handleBackToHome} />
+  return <AIEventBuilder onBackToHome={() => setView('intro')} />
 }
 
 export default App
