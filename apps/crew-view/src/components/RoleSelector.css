@@ -1,0 +1,114 @@
+.role-selector {
+  padding: 16px;
+  background: white;
+  border-radius: 8px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.role-selector-header h3 {
+  margin: 0 0 16px 0;
+  font-size: 18px;
+  color: #333;
+}
+
+.current-role {
+  margin-bottom: 16px;
+  padding: 12px;
+  background: #f9f9f9;
+  border-radius: 4px;
+}
+
+.current-role-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.role-type-badge {
+  padding: 4px 8px;
+  background: #4a90e2;
+  color: white;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  text-transform: uppercase;
+}
+
+.role-name {
+  font-weight: 500;
+  color: #333;
+}
+
+.no-role {
+  color: #666;
+  font-style: italic;
+}
+
+.available-roles {
+  margin-bottom: 16px;
+}
+
+.available-roles h4,
+.create-roles h4 {
+  margin: 0 0 8px 0;
+  font-size: 14px;
+  color: #666;
+  text-transform: uppercase;
+}
+
+.roles-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.role-button {
+  padding: 8px 12px;
+  background: white;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  cursor: pointer;
+  text-align: left;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.role-button:hover {
+  background: #f5f5f5;
+}
+
+.role-button.active {
+  background: #e3f2fd;
+  border-color: #4a90e2;
+}
+
+.role-type {
+  font-weight: 500;
+  color: #333;
+}
+
+.role-user {
+  font-size: 12px;
+  color: #666;
+}
+
+.create-role-buttons {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 4px;
+}
+
+.create-role-btn {
+  padding: 6px 8px;
+  background: #f5f5f5;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 12px;
+  text-transform: capitalize;
+}
+
+.create-role-btn:hover {
+  background: #e0e0e0;
+}

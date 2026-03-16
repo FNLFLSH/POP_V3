@@ -2,31 +2,79 @@ import { Socket } from 'socket.io';
 import { processMessage, isInitialized } from '../mcp/server.js';
 import { AgentContext } from '../mcp/agents/eventPlanner.js';
 import analyticsService from '../services/analytics.js';
+import pool from '../db/connection.js';
 
 /**
  * WebSocket Agent Handler
  * Connects frontend chat to MCP Event Planner Agent
+ * Conversation context is persisted to DB so it survives reconnects
  */
 
-// Store conversation contexts per socket
+// In-memory cache per socket (fast access during active session)
 const conversationContexts = new Map<string, AgentContext>();
 
-export function setupAgentHandlers(socket: Socket, userId: string, businessId: string) {
-  // Initialize conversation context for this socket
+// ==================== DB HELPERS ====================
+
+async function loadSession(userId: string, businessId: string): Promise<AgentContext> {
+  const result = await pool.query(
+    `SELECT event_id, conversation_history
+     FROM agent_sessions
+     WHERE user_id = $1 AND business_id = $2
+     LIMIT 1`,
+    [userId, businessId]
+  );
+
+  if (result.rows.length > 0) {
+    const row = result.rows[0];
+    return {
+      userId,
+      businessId,
+      currentEventId: row.event_id ?? undefined,
+      conversationHistory: row.conversation_history ?? [],
+    };
+  }
+
+  return { userId, businessId, conversationHistory: [] };
+}
+
+async function saveSession(context: AgentContext): Promise<void> {
+  await pool.query(
+    `INSERT INTO agent_sessions (user_id, business_id, event_id, conversation_history, updated_at)
+     VALUES ($1, $2, $3, $4, now())
+     ON CONFLICT (user_id, business_id)
+     DO UPDATE SET
+       event_id = EXCLUDED.event_id,
+       conversation_history = EXCLUDED.conversation_history,
+       updated_at = now()`,
+    [
+      context.userId,
+      context.businessId,
+      context.currentEventId ?? null,
+      JSON.stringify(context.conversationHistory),
+    ]
+  );
+}
+
+// ==================== SOCKET HANDLERS ====================
+
+export async function setupAgentHandlers(socket: Socket, userId: string, businessId: string) {
   const contextKey = socket.id;
-  conversationContexts.set(contextKey, {
-    userId,
-    businessId,
-    conversationHistory: [],
-  });
+
+  // Load existing session from DB (restores history across reconnects)
+  try {
+    const context = await loadSession(userId, businessId);
+    conversationContexts.set(contextKey, context);
+  } catch (err) {
+    console.error('Failed to load agent session from DB, starting fresh:', err);
+    conversationContexts.set(contextKey, { userId, businessId, conversationHistory: [] });
+  }
 
   // Handle agent messages from frontend
   socket.on('agent:message', async (data: { type: string; content: string }) => {
     try {
       if (!isInitialized()) {
         socket.emit('agent:response', {
-          content:
-            'Sorry, the AI agent is not available right now. Please check your server configuration.',
+          content: 'Sorry, the AI agent is not available right now. Please check your server configuration.',
           error: true,
         });
         return;
@@ -39,14 +87,13 @@ export function setupAgentHandlers(socket: Socket, userId: string, businessId: s
 
       console.log(`Processing agent message from user ${userId}: "${data.content}"`);
 
-      // Process message through MCP
-      const response = await processMessage({
-        message: data.content,
-        context,
-      });
+      const response = await processMessage({ message: data.content, context });
 
-      // Update stored context
+      // Persist updated context to DB and in-memory cache
       conversationContexts.set(contextKey, response.updatedContext);
+      await saveSession(response.updatedContext).catch((err) =>
+        console.error('Failed to save agent session:', err)
+      );
 
       // Send response back to frontend
       socket.emit('agent:response', {
@@ -54,17 +101,13 @@ export function setupAgentHandlers(socket: Socket, userId: string, businessId: s
         toolCalls: response.toolCalls,
       });
 
-      // If event was created or updated, emit metrics update
+      // Emit metrics update if an event is active
       if (response.updatedContext.currentEventId) {
         const eventId = response.updatedContext.currentEventId;
-
         try {
           const metrics = await analyticsService.getEventMetrics(eventId, businessId);
           if (metrics) {
-            // Emit to this socket
             socket.emit('metrics:update', { metrics });
-
-            // Also emit to all sockets in this event's room
             socket.to(`event:${eventId}`).emit('metrics:update', { metrics });
           }
         } catch (metricsError) {
@@ -72,15 +115,13 @@ export function setupAgentHandlers(socket: Socket, userId: string, businessId: s
         }
       }
 
-      // If spatial config was updated via tools, emit spatial:updated event
+      // Emit spatial updates if spatial tools were called
       const spatialToolCalls = response.toolCalls?.filter(
         (tc) => tc.name === 'updateSpatialConfig' || tc.name === 'getSpatialConfig'
       );
-
       if (spatialToolCalls && spatialToolCalls.length > 0 && response.updatedContext.currentEventId) {
         const eventId = response.updatedContext.currentEventId;
         const spatialUpdate = spatialToolCalls[spatialToolCalls.length - 1]?.result;
-
         if (spatialUpdate?.spatial_config) {
           socket.emit('spatial:updated', spatialUpdate.spatial_config);
           socket.to(`event:${eventId}`).emit('spatial:updated', spatialUpdate.spatial_config);
@@ -95,29 +136,30 @@ export function setupAgentHandlers(socket: Socket, userId: string, businessId: s
     }
   });
 
-  // Handle disconnect - clean up context
+  // Clean up in-memory cache on disconnect (DB state is preserved)
   socket.on('disconnect', () => {
     conversationContexts.delete(contextKey);
-    console.log(`Cleaned up conversation context for socket ${contextKey}`);
+    console.log(`Cleaned up in-memory context for socket ${contextKey}`);
   });
 
-  // Send welcome message
+  // Send welcome message (with history hint if session exists)
+  const existingContext = conversationContexts.get(contextKey);
+  const hasHistory = (existingContext?.conversationHistory?.length ?? 0) > 0;
+
   socket.emit('agent:response', {
-    content: 'Welcome to POP! Tell me about your event.',
+    content: hasHistory
+      ? 'Welcome back! I remember where we left off. What would you like to do next?'
+      : 'Welcome to POP! Tell me about your event.',
     initial: true,
   });
 }
 
-// Utility function to get current conversation context (for debugging)
 export function getConversationContext(socketId: string): AgentContext | undefined {
   return conversationContexts.get(socketId);
 }
 
-// Utility function to reset conversation (if user wants to start over)
-export function resetConversation(socketId: string, userId: string, businessId: string) {
-  conversationContexts.set(socketId, {
-    userId,
-    businessId,
-    conversationHistory: [],
-  });
+export async function resetConversation(socketId: string, userId: string, businessId: string) {
+  const fresh: AgentContext = { userId, businessId, conversationHistory: [] };
+  conversationContexts.set(socketId, fresh);
+  await saveSession(fresh).catch((err) => console.error('Failed to reset agent session:', err));
 }

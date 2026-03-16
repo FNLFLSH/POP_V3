@@ -1,0 +1,51 @@
+.leaderboard {
+  padding: 12px;
+  background: white;
+  border-radius: 8px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.leaderboard h3 {
+  margin: 0 0 12px 0;
+  font-size: 16px;
+  color: #333;
+}
+
+.leaderboard-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.leaderboard-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px;
+  background: #f9f9f9;
+  border-radius: 4px;
+}
+
+.rank {
+  font-weight: bold;
+  color: #4a90e2;
+  min-width: 30px;
+}
+
+.role-type {
+  flex: 1;
+  text-transform: capitalize;
+  color: #333;
+}
+
+.points {
+  font-weight: 500;
+  color: #4caf50;
+}
+
+.no-scores {
+  padding: 16px;
+  text-align: center;
+  color: #999;
+  font-style: italic;
+}
