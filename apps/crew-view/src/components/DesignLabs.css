@@ -225,15 +225,12 @@
   inset: 0;
 }
 
-.dl-room-dot {
+/* SVG floor plan preview */
+.dl-card-floor-plan {
   position: absolute;
-  border-radius: 4px;
-  opacity: 0.25;
-  transition: opacity 0.2s ease;
-}
-
-.dl-card.hovered .dl-room-dot {
-  opacity: 0.5;
+  inset: 8px;
+  width: calc(100% - 16px);
+  height: calc(100% - 16px);
 }
 
 .dl-partner-badge {

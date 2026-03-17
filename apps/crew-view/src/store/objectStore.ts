@@ -11,7 +11,8 @@ interface ObjectState {
     eventId: string,
     type: ObjectType,
     position: [number, number, number],
-    zone_id?: string
+    zone_id?: string,
+    metadata?: Record<string, any>
   ) => SpatialObject
   updateObject: (objectId: string, updates: Partial<SpatialObject>) => void
   deleteObject: (objectId: string) => void
@@ -39,7 +40,7 @@ export const useObjectStore = create<ObjectState>()(
       getObjectById: (objectId) => {
         return get().objects.find(o => o.id === objectId) || null
       },
-      createObject: (eventId, type, position, zone_id) => {
+      createObject: (eventId, type, position, zone_id, metadata) => {
         const newObject: SpatialObject = {
           id: `obj-${Date.now()}-${Math.random().toString(36).substring(2, 11)}`,
           event_id: eventId,
@@ -49,7 +50,7 @@ export const useObjectStore = create<ObjectState>()(
           zone_id,
           permissions: [],
           relationships: [],
-          metadata: {},
+          metadata: metadata ?? {},
           created_at: new Date(),
           updated_at: new Date()
         }

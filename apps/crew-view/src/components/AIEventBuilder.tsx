@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react'
-import SpatialCanvas from './SpatialCanvas'
+import VenueCanvas from './VenueCanvas'
 import InventoryPanel from './InventoryPanel'
 import { useEventStore } from '../store/eventStore'
 import { useObjectStore } from '../store/objectStore'
@@ -23,16 +23,41 @@ export default function AIEventBuilder({ onBackToHome }: AIEventBuilderProps = {
     {
       id: '1',
       role: 'assistant',
-      content: "Hi! I'm your POP event assistant. Let's create an amazing event together! What kind of event are you planning?",
+      content: "Hi! I'm your POP venue assistant. Describe your space and I'll build it out — room by room. What kind of venue is this?",
       timestamp: new Date()
     }
   ])
   const [inputValue, setInputValue] = useState('')
   const [isTyping, setIsTyping] = useState(false)
+  const [chatCollapsed, setChatCollapsed] = useState(false)
+  const [chatPos, setChatPos] = useState<{ x: number; y: number } | null>(null)
   const [inventoryItems, setInventoryItems] = useState<any[]>([])
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const canvasRef = useRef<HTMLDivElement>(null)
+  const islandRef = useRef<HTMLDivElement>(null)
+  const dragState = useRef({ dragging: false, ox: 0, oy: 0 })
+
+  const handleIslandDragStart = (e: React.MouseEvent) => {
+    // Don't interfere with the collapse toggle button itself
+    if ((e.target as HTMLElement).closest('.chat-island-toggle')) return
+    e.preventDefault()
+    const rect = islandRef.current?.getBoundingClientRect()
+    if (!rect) return
+    dragState.current = { dragging: true, ox: e.clientX - rect.left, oy: e.clientY - rect.top }
+
+    const onMove = (ev: MouseEvent) => {
+      if (!dragState.current.dragging) return
+      setChatPos({ x: ev.clientX - dragState.current.ox, y: ev.clientY - dragState.current.oy })
+    }
+    const onUp = () => {
+      dragState.current.dragging = false
+      window.removeEventListener('mousemove', onMove)
+      window.removeEventListener('mouseup', onUp)
+    }
+    window.addEventListener('mousemove', onMove)
+    window.addEventListener('mouseup', onUp)
+  }
   
   const currentEvent = useEventStore((state) => state.getCurrentEvent())
   const createEvent = useEventStore((state) => state.createEvent)
@@ -211,6 +236,16 @@ export default function AIEventBuilder({ onBackToHome }: AIEventBuilderProps = {
     })
   }
 
+  const handleTransitionComplete = (venueName: string) => {
+    const message: Message = {
+      id: Date.now().toString(),
+      role: 'assistant',
+      content: `Your venue is live — welcome to ${venueName}! You can now explore your space in 3D.`,
+      timestamp: new Date()
+    }
+    setMessages(prev => [...prev, message])
+  }
+
   const handleDragStart = (item: any, e: React.DragEvent) => {
     // Visual feedback
     e.dataTransfer.effectAllowed = 'move'
@@ -297,38 +332,55 @@ export default function AIEventBuilder({ onBackToHome }: AIEventBuilderProps = {
       </button>
 
       <InventoryPanel onDragStart={handleDragStart} inventoryItems={inventoryItems} />
-      
-      <div className="main-content">
-        <div className="canvas-container" ref={canvasRef} onDrop={handleCanvasDrop} onDragOver={handleCanvasDragOver}>
-          <SpatialCanvas />
-        </div>
+
+      {/* Canvas — full screen */}
+      <div className="canvas-container" ref={canvasRef} onDrop={handleCanvasDrop} onDragOver={handleCanvasDragOver}>
+        <VenueCanvas
+          initialMode="2d"
+          onTransitionComplete={handleTransitionComplete}
+        />
       </div>
 
-      <div className="chat-container">
-        <div className="messages-container">
-          {messages.map((message) => (
-            <div key={message.id} className={`message ${message.role}`}>
-              <div className="message-content">
-                {message.content}
-              </div>
-              <div className="message-time">
-                {message.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-              </div>
-            </div>
-          ))}
-          {isTyping && (
-            <div className="message assistant typing">
-              <div className="message-content">
-                <span className="typing-indicator">
-                  <span></span>
-                  <span></span>
-                  <span></span>
-                </span>
-              </div>
-            </div>
-          )}
-          <div ref={messagesEndRef} />
+      {/* Floating chat island */}
+      <div
+        ref={islandRef}
+        className={`chat-island ${chatCollapsed ? 'collapsed' : ''}`}
+        style={chatPos ? { left: chatPos.x, top: chatPos.y, right: 'auto', bottom: 'auto' } : undefined}
+      >
+        <div
+          className="chat-island-header"
+          onMouseDown={handleIslandDragStart}
+          onClick={() => setChatCollapsed(!chatCollapsed)}
+        >
+          <span className="chat-island-title">✦ POP Agent</span>
+          <button className="chat-island-toggle" aria-label={chatCollapsed ? 'Expand' : 'Collapse'}>
+            {chatCollapsed ? '▲' : '▼'}
+          </button>
         </div>
+
+        {!chatCollapsed && (
+          <div className="messages-container">
+            {messages.map((message) => (
+              <div key={message.id} className={`message ${message.role}`}>
+                <div className="message-content">
+                  {message.content}
+                </div>
+              </div>
+            ))}
+            {isTyping && (
+              <div className="message assistant typing">
+                <div className="message-content">
+                  <span className="typing-indicator">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                  </span>
+                </div>
+              </div>
+            )}
+            <div ref={messagesEndRef} />
+          </div>
+        )}
 
         <form className="chat-input-container" onSubmit={handleSendMessage}>
           <input
@@ -336,7 +388,7 @@ export default function AIEventBuilder({ onBackToHome }: AIEventBuilderProps = {
             type="text"
             value={inputValue}
             onChange={(e) => setInputValue(e.target.value)}
-            placeholder="Tell me about your event..."
+            placeholder="Describe your venue..."
             className="chat-input"
             disabled={isTyping}
           />

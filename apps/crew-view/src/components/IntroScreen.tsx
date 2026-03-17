@@ -7,9 +7,11 @@ import './IntroScreen.css'
 interface IntroScreenProps {
   onEnter: () => void
   onDesignLabs: () => void
+  onSettings: () => void
+  onAbout: () => void
 }
 
-export default function IntroScreen({ onEnter, onDesignLabs }: IntroScreenProps) {
+export default function IntroScreen({ onEnter, onDesignLabs, onSettings, onAbout }: IntroScreenProps) {
   const [isHovering, setIsHovering] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const [profileMenuOpen, setProfileMenuOpen] = useState(false)
@@ -81,14 +83,8 @@ export default function IntroScreen({ onEnter, onDesignLabs }: IntroScreenProps)
           <div className="menu-content" onClick={(e) => e.stopPropagation()}>
             <h3>Menu</h3>
             <ul className="menu-list">
-              <li><button onClick={onEnter}>Enter App</button></li>
-              <li>
-                <button onClick={() => { setMenuOpen(false); onDesignLabs() }}>
-                  Design Labs
-                </button>
-              </li>
-              <li><button>Settings</button></li>
-              <li><button>About</button></li>
+              <li><button onClick={() => { setMenuOpen(false); onSettings() }}>Settings</button></li>
+              <li><button onClick={() => { setMenuOpen(false); onAbout() }}>About</button></li>
             </ul>
           </div>
         </div>

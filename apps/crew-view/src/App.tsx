@@ -2,10 +2,12 @@ import { useState } from 'react'
 import AIEventBuilder from './components/AIEventBuilder'
 import IntroScreen from './components/IntroScreen'
 import DesignLabs from './components/DesignLabs'
+import SettingsPage from './components/SettingsPage'
+import AboutPage from './components/AboutPage'
 import { useRealtime } from './hooks/useRealtime'
 import { useEventStore } from './store/eventStore'
 
-type View = 'intro' | 'builder' | 'design-labs'
+type View = 'intro' | 'builder' | 'design-labs' | 'settings' | 'about'
 
 function App() {
   const [view, setView] = useState<View>('intro')
@@ -18,6 +20,8 @@ function App() {
       <IntroScreen
         onEnter={() => setView('builder')}
         onDesignLabs={() => setView('design-labs')}
+        onSettings={() => setView('settings')}
+        onAbout={() => setView('about')}
       />
     )
   }
@@ -29,6 +33,14 @@ function App() {
         onStartBuilding={() => setView('builder')}
       />
     )
+  }
+
+  if (view === 'settings') {
+    return <SettingsPage onBack={() => setView('intro')} />
+  }
+
+  if (view === 'about') {
+    return <AboutPage onBack={() => setView('intro')} />
   }
 
   return <AIEventBuilder onBackToHome={() => setView('intro')} />
